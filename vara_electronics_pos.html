@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VARA ELECTRONICS — POS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f4f5f7;color:#111827}
+    .mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+    .thermal-receipt{font-family:Consolas,"Courier New",monospace;width:100%;max-width:80mm;color:#000;background:#fff;font-size:11.5px;line-height:1.4}
+    .rcpt-hr{border-top:1px dashed #000;margin:6px 0}
+    @media print{
+      @page{size:80mm auto;margin:0}
+      html,body{margin:0!important;padding:0!important;background:#fff!important;color:#000!important;height:auto!important;overflow:visible!important}
+      #owner-bind-screen,#login-screen,#pos-shell,#modal-printer,#modal-history,#modal-confirm-print,#toast,.no-print{display:none!important}
+      #print-wrap{display:block!important;width:80mm!important;margin:0 auto!important;padding:3mm!important}
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- STEP 1: DEVICE SETUP -->
+  <div id="owner-bind-screen" class="hidden min-h-screen flex items-center justify-center p-5 bg-[#f4f5f7]">
+    <div class="w-full max-w-sm bg-white border border-zinc-200 rounded-xl p-7 shadow-sm">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-9 h-9 rounded-lg bg-zinc-900 text-white font-bold text-sm flex items-center justify-center">POS</div>
+        <div><h1 class="text-base font-bold text-zinc-900">Terminal Setup</h1><p class="text-xs text-zinc-500">One-time owner link</p></div>
+      </div>
+      <div id="bind-err" class="hidden text-xs bg-red-50 border border-red-200 text-red-600 p-2.5 rounded-lg mb-4 font-medium"></div>
+      <form id="bind-form" class="space-y-3">
+        <input id="bind-user" type="text" required placeholder="Owner Username" class="w-full px-3 py-2.5 rounded-lg border border-zinc-300 text-sm focus:outline-none focus:border-zinc-900" />
+        <input id="bind-pass" type="password" required placeholder="Owner Password" class="w-full px-3 py-2.5 rounded-lg border border-zinc-300 text-sm focus:outline-none focus:border-zinc-900" />
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm">Link This Terminal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- STEP 2: WORKER LOGIN -->
+  <div id="login-screen" class="hidden min-h-screen flex items-center justify-center p-5 bg-[#f4f5f7]">
+    <div class="w-full max-w-sm bg-white border border-zinc-200 rounded-xl p-7 shadow-sm">
+      <div class="flex items-start justify-between gap-2 mb-5">
+        <div class="flex items-center gap-3">
+          <div id="login-monogram" class="w-9 h-9 rounded-lg bg-zinc-900 text-white font-bold text-sm flex items-center justify-center">VE</div>
+          <div><h1 id="login-shop-name" class="text-base font-bold text-zinc-900">VARA ELECTRONICS</h1><p class="text-xs text-zinc-500">Worker POS Login</p></div>
+        </div>
+        <button id="btn-unlink-owner" type="button" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 underline">Switch Owner</button>
+      </div>
+      <div id="login-err" class="hidden text-xs bg-red-50 border border-red-200 text-red-600 p-2.5 rounded-lg mb-4 font-medium"></div>
+      <form id="login-form" class="space-y-3">
+        <select id="login-branch" required class="w-full px-3 py-2.5 rounded-lg border border-zinc-300 text-sm font-medium bg-white"></select>
+        <input id="login-user" type="text" required placeholder="Worker Username" class="w-full px-3 py-2.5 rounded-lg border border-zinc-300 text-sm" />
+        <input id="login-pass" type="password" required placeholder="Password" class="w-full px-3 py-2.5 rounded-lg border border-zinc-300 text-sm" />
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm">Sign In &amp; Start Shift</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- POS SHELL -->
+  <div id="pos-shell" class="hidden min-h-screen lg:h-screen flex flex-col lg:overflow-hidden">
+    <header class="bg-white border-b border-zinc-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 flex-wrap">
+        <div id="hdr-monogram" class="w-8 h-8 rounded-lg bg-zinc-900 text-white font-bold text-xs flex items-center justify-center">VE</div>
+        <div><strong id="hdr-shop" class="text-sm font-bold text-zinc-900 block leading-tight">VARA ELECTRONICS</strong><span id="hdr-branch-meta" class="text-[11px] text-zinc-500 block leading-tight"></span></div>
+        <span id="hdr-branch" class="px-2.5 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold">Branch</span>
+        <span id="hdr-worker" class="px-2.5 py-0.5 rounded-md bg-zinc-100 text-zinc-700 text-xs font-medium">Cashier</span>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-open-history" type="button" class="px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-50 border border-zinc-300 text-xs font-semibold text-zinc-800">Bills</button>
+        <button id="btn-open-printer" type="button" class="px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-50 border border-zinc-300 text-xs font-semibold text-zinc-800 flex items-center gap-2">
+          <span id="printer-dot" class="w-2 h-2 rounded-full bg-red-500"></span>
+          <span id="printer-status-label">Printer</span>
+        </button>
+        <span id="hdr-gst" class="px-2.5 py-1.5 rounded-lg bg-zinc-100 text-zinc-700 text-xs font-semibold mono">GST 18%</span>
+        <button id="btn-logout" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 border border-red-200 text-red-600 hover:text-white text-xs font-semibold">End Shift</button>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden p-3.5 gap-3.5">
+      <!-- LEFT 64%: CATALOG -->
+      <section class="w-full lg:w-[64%] flex flex-col bg-white rounded-xl border border-zinc-200 overflow-hidden lg:h-full">
+        <div class="p-3 border-b border-zinc-200 bg-zinc-50 flex items-center gap-2">
+          <input id="search" class="flex-1 px-3.5 py-2 bg-white border border-zinc-300 rounded-lg text-sm focus:outline-none focus:border-zinc-900" placeholder="Search items by name or SKU..." />
+          <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg border border-zinc-300 shrink-0">
+            <button id="btn-view-list" type="button" class="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white text-zinc-900 shadow-sm">List</button>
+            <button id="btn-view-grid" type="button" class="px-2.5 py-1.5 rounded-md text-xs font-semibold text-zinc-600">Grid</button>
+          </div>
+        </div>
+        <div id="item-list" class="flex-1 overflow-y-auto"></div>
+      </section>
+
+      <!-- RIGHT 36%: BILLING -->
+      <aside class="w-full lg:w-[36%] flex flex-col bg-white rounded-xl border border-zinc-200 overflow-hidden lg:h-full">
+        <div class="p-3 border-b border-zinc-200 bg-zinc-50 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-[10px] font-semibold uppercase text-zinc-500 mb-0.5">Customer Name</label><input id="c-name" class="w-full px-2.5 py-2 bg-white border border-zinc-300 rounded-lg text-xs" placeholder="Customer name" /></div>
+            <div><label class="block text-[10px] font-semibold uppercase text-zinc-500 mb-0.5">Customer Mobile</label><input id="c-phone" type="tel" maxlength="15" class="w-full px-2.5 py-2 bg-white border border-zinc-300 rounded-lg text-xs mono" placeholder="10-digit mobile" /></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="sms-sender-badge" class="text-[11px] text-zinc-500">Direct SMS: Checking...</span>
+            <select id="pay-mode" class="px-3 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs font-semibold"><option>UPI</option><option>Cash</option><option>Card</option></select>
+          </div>
+        </div>
+
+        <div id="cart-list" class="flex-1 overflow-y-auto p-3 space-y-2 bg-[#fafafa]"></div>
+
+        <div class="p-3.5 border-t border-zinc-200 space-y-2.5 bg-white">
+          <div class="bg-zinc-900 text-white p-3.5 rounded-lg space-y-1 text-xs mono">
+            <div class="flex justify-between text-zinc-400"><span>Subtotal</span><span id="s-sub" class="text-zinc-200">₹0.00</span></div>
+            <div id="r-gst" class="flex justify-between text-zinc-400"><span id="l-gst">GST (18%)</span><span id="s-gst" class="text-zinc-200">₹0.00</span></div>
+            <div class="flex justify-between items-baseline text-lg font-bold text-white border-t border-zinc-700 pt-2 mt-1.5"><span class="text-xs font-semibold text-zinc-400">TOTAL</span><span id="s-tot">₹0.00</span></div>
+          </div>
+          <button id="btn-print" class="w-full py-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm disabled:opacity-40">Print Bill</button>
+          <p class="text-[11px] text-center text-zinc-500">Bill is counted and direct SMS is sent only after print completes.</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- CONFIRM PRINT MODAL (CANCELLED PRINTS ARE NOT COUNTED) -->
+  <div id="modal-confirm-print" class="no-print hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-xl border border-zinc-200 shadow-xl overflow-hidden">
+      <div class="bg-zinc-50 px-5 py-3.5 border-b border-zinc-200">
+        <h3 class="text-sm font-bold text-zinc-900">Did the bill print?</h3>
+        <p class="text-xs text-zinc-500 mt-0.5">Confirm to count this bill &amp; send direct SMS from branch number.</p>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="p-3 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-between text-xs mono">
+          <span class="text-zinc-600">Invoice: <strong id="confirm-inv-no" class="text-zinc-900">VE-1001</strong></span>
+          <strong id="confirm-inv-tot" class="text-sm text-zinc-900">₹0.00</strong>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <button id="btn-confirm-printed" type="button" class="w-full py-2.5 rounded-lg bg-green-700 hover:bg-green-800 text-white text-xs font-semibold">Yes, Printed — Count Bill</button>
+          <button id="btn-cancel-printed" type="button" class="w-full py-2.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">No, Print Cancelled — Don't Count</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BILLS MODAL (NO REPRINT) -->
+  <div id="modal-history" class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-white rounded-xl border border-zinc-200 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-zinc-50 px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between shrink-0">
+        <div><h3 class="text-sm font-bold text-zinc-900">Branch Bills</h3><p class="text-[11.5px] text-zinc-500">Filter by day, week, or custom date and tally UPI / Cash / Card</p></div>
+        <button id="btn-close-history" type="button" class="text-zinc-500 hover:text-zinc-900 text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-3.5 border-b border-zinc-200 bg-white space-y-2.5 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="hist-presets" class="flex flex-wrap gap-1.5">
+            <button type="button" data-hrange="TODAY" class="hist-pill px-2.5 py-1 rounded-md border border-zinc-300 bg-white text-zinc-700 text-xs font-medium">Today</button>
+            <button type="button" data-hrange="YESTERDAY" class="hist-pill px-2.5 py-1 rounded-md border border-zinc-300 bg-white text-zinc-700 text-xs font-medium">Yesterday</button>
+            <button type="button" data-hrange="7D" class="hist-pill px-2.5 py-1 rounded-md border border-zinc-300 bg-white text-zinc-700 text-xs font-medium">Last 7 Days</button>
+            <button type="button" data-hrange="ALL" class="hist-pill px-2.5 py-1 rounded-md border border-zinc-900 bg-zinc-900 text-white text-xs font-semibold">All</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="hist-from" type="date" class="px-2 py-1 border border-zinc-300 rounded-md text-xs mono" />
+            <span class="text-xs text-zinc-400">to</span>
+            <input id="hist-to" type="date" class="px-2 py-1 border border-zinc-300 rounded-md text-xs mono" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <input id="history-search" type="text" class="flex-1 min-w-[200px] px-3 py-1.5 border border-zinc-300 rounded-lg text-xs" placeholder="Search invoice no, customer name, or phone..." />
+          <div class="flex items-center gap-2 text-xs mono bg-zinc-50 border border-zinc-200 px-3 py-1.5 rounded-lg">
+            <span class="text-zinc-500">Bills: <strong id="hist-count" class="text-zinc-900">0</strong></span><span class="text-zinc-300">|</span><span class="text-zinc-500">Total: <strong id="hist-total" class="text-zinc-900">₹0.00</strong></span>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-0.5">
+          <div class="rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-2"><div class="flex justify-between text-[11px] font-semibold text-blue-700"><span>UPI</span><span id="hist-upi-cnt" class="mono text-[10px]">0 bills</span></div><div id="hist-upi" class="mono text-sm font-bold text-blue-900 mt-0.5">₹0.00</div></div>
+          <div class="rounded-lg border border-green-200 bg-green-50/60 px-3 py-2"><div class="flex justify-between text-[11px] font-semibold text-green-700"><span>Cash</span><span id="hist-cash-cnt" class="mono text-[10px]">0 bills</span></div><div id="hist-cash" class="mono text-sm font-bold text-green-900 mt-0.5">₹0.00</div></div>
+          <div class="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2"><div class="flex justify-between text-[11px] font-semibold text-zinc-700"><span>Card</span><span id="hist-card-cnt" class="mono text-[10px]">0 bills</span></div><div id="hist-card" class="mono text-sm font-bold text-zinc-900 mt-0.5">₹0.00</div></div>
+        </div>
+      </div>
+      <div id="history-list" class="flex-1 overflow-y-auto divide-y divide-zinc-100"></div>
+      <div class="px-5 py-3 bg-zinc-50 border-t border-zinc-200 flex justify-end shrink-0"><button id="btn-done-history" type="button" class="px-4 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-semibold">Close</button></div>
+    </div>
+  </div>
+
+  <!-- PRINTER MODAL -->
+  <div id="modal-printer" class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white rounded-xl border border-zinc-200 shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-zinc-50 px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between shrink-0">
+        <div><h3 class="text-sm font-bold text-zinc-900">Printer Setup</h3><p class="text-[11.5px] text-zinc-500">Select once to print directly</p></div>
+        <button id="btn-close-printer" type="button" class="text-zinc-500 hover:text-zinc-900 text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <div id="printer-diag" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs leading-relaxed"></div>
+        <div class="p-3 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3">
+          <div><div class="text-[10.5px] font-semibold uppercase text-zinc-500">Active Printer</div><div id="modal-printer-name" class="text-sm font-bold text-zinc-900 mt-0.5">Not Connected</div><div id="modal-printer-sub" class="text-[11px] text-zinc-500 mono mt-0.5">Select a printer mode below</div></div>
+          <button id="btn-forget-printer" type="button" class="px-2.5 py-1 rounded-md bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-semibold border border-red-200">Reset</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><div class="text-[11px] font-semibold text-zinc-600 mb-1">Paper Size</div><div class="inline-flex bg-zinc-100 p-1 rounded-lg border border-zinc-200 w-full"><button type="button" data-paper="80" class="paper-btn flex-1 py-1 rounded-md text-xs font-semibold bg-zinc-900 text-white">80mm</button><button type="button" data-paper="58" class="paper-btn flex-1 py-1 rounded-md text-xs font-semibold text-zinc-600">58mm</button></div></div>
+          <div><label for="printer-baud" class="block text-[11px] font-semibold text-zinc-600 mb-1">Serial / COM Baud Rate</label><select id="printer-baud" class="w-full px-3 py-1.5 rounded-lg border border-zinc-300 bg-white text-xs font-semibold mono"><option value="9600">9600 (Default)</option><option value="19200">19200</option><option value="38400">38400</option><option value="115200">115200</option></select></div>
+        </div>
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-zinc-50 border border-zinc-200 cursor-pointer">
+          <input id="chk-auto-kiosk" type="checkbox" class="mt-0.5" />
+          <span class="text-xs text-zinc-700 leading-snug"><strong>Auto-confirm print (Chrome --kiosk-printing only)</strong><br /><span class="text-[11px] text-zinc-500">Leave unchecked if a print preview opens, so cancelling print never counts the bill.</span></span>
+        </label>
+        <div class="space-y-2">
+          <button id="btn-pair-kiosk" type="button" class="w-full p-3 rounded-lg border border-green-300 bg-green-50/60 hover:bg-green-50 flex items-center justify-between text-left"><div><div class="text-sm font-semibold text-zinc-900">Windows Print / Silent Kiosk</div><div class="text-[11px] text-zinc-600">Works with any Windows thermal printer</div></div><span class="px-2.5 py-1 rounded-md bg-green-700 text-white text-[11px] font-semibold">Use Windows</span></button>
+          <button id="btn-pair-serial" type="button" class="w-full p-3 rounded-lg border border-zinc-200 hover:border-zinc-900 bg-white flex items-center justify-between text-left"><div><div class="text-sm font-semibold text-zinc-900">Serial / COM / Bluetooth Classic</div><div class="text-[11px] text-zinc-500">Pick Outgoing COM port for paired Bluetooth printers</div></div><span class="px-2.5 py-1 rounded-md bg-zinc-100 text-zinc-800 text-[11px] font-semibold">Select COM</span></button>
+          <button id="btn-pair-usb" type="button" class="w-full p-3 rounded-lg border border-zinc-200 hover:border-zinc-900 bg-white flex items-center justify-between text-left"><div><div class="text-sm font-semibold text-zinc-900">USB Thermal Printer (WebUSB)</div><div class="text-[11px] text-zinc-500">64-byte chunked ESC/POS (requires WinUSB via Zadig on Windows)</div></div><span class="px-2.5 py-1 rounded-md bg-zinc-100 text-zinc-800 text-[11px] font-semibold">Connect USB</span></button>
+          <button id="btn-pair-ble" type="button" class="w-full p-3 rounded-lg border border-zinc-200 hover:border-zinc-900 bg-white flex items-center justify-between text-left"><div><div class="text-sm font-semibold text-zinc-900">Bluetooth Low Energy (BLE)</div><div class="text-[11px] text-zinc-500">Wireless BLE pocket thermal printers</div></div><span class="px-2.5 py-1 rounded-md bg-zinc-100 text-zinc-800 text-[11px] font-semibold">Pair BLE</span></button>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-zinc-50 border-t border-zinc-200 flex items-center justify-between shrink-0">
+        <button id="btn-test-print" type="button" class="px-3.5 py-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 text-xs font-semibold">Test Print</button>
+        <button id="btn-done-printer" type="button" class="px-4 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-semibold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT WRAPPER -->
+  <div id="print-wrap" class="hidden"><div id="print-area" class="thermal-receipt"></div></div>
+  <div id="toast" class="no-print fixed bottom-5 left-5 z-50 space-y-2"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const SUPABASE_URL = 'https://eqinsjkmxkpynmbpczpb.supabase.co';
+      const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVxaW5zamtteGtweW5tYnBjenBiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NTczMDYsImV4cCI6MjExMTMzMzMwNn0.fwrTxBnQssnux0eFUQ4-fSuQGnks_UZCND92e9nlkIU';
+      const BOUND_OWNER_KEY = 'vara_bound_owner_id';
+      const SESSION_KEY = 'vara_worker_db_session';
+      const PRINTER_CFG_KEY = 'vara_pos_direct_printer_v5';
+      const VIEW_MODE_KEY = 'vara_pos_view_mode';
+
+      const byId = (id) => document.getElementById(id);
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const fmt = (v) => '₹' + (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const toYMD = (dt) => { const d = new Date(dt); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      function toast(m, err) { const el = document.createElement('div'); el.className = `px-3.5 py-2 rounded-lg text-xs font-medium text-white shadow-lg ${err ? 'bg-red-600' : 'bg-zinc-900'}`; el.textContent = m; byId('toast').appendChild(el); setTimeout(() => el.remove(), 3200); }
+
+      function getShopShortcut(name) {
+        const w = String(name || 'VE').trim().toUpperCase().replace(/[^A-Z0-9\s]/g, '').split(/\s+/).filter(Boolean);
+        return !w.length ? 'VE' : (w.length === 1 ? w[0].slice(0, 3) : w.map((x) => x[0]).join('').slice(0, 4));
+      }
+      function formatE164India(raw) {
+        const d = String(raw || '').replace(/\D/g, '');
+        if (d.length === 10) return '+91' + d;
+        if (d.length === 11 && d.startsWith('0')) return '+91' + d.slice(1);
+        if (d.length >= 11) return '+' + d;
+        return '';
+      }
+
+      /* DIRECT BACKGROUND SMS FROM BRANCH MOBILE NUMBER (CUSTOMER NAME + SWEET MESSAGE + ONLY BRANCH NAME) */
+      async function sendDirectBranchSms(bill) {
+        const to = formatE164India(bill.custPhone);
+        if (!to) return;
+        const lb = getLiveBranch();
+        const gatewayUrl = (lb?.sms_gateway_url || '').trim();
+        const apiKey = (lb?.sms_api_key || '').trim();
+        const fromNumber = (lb?.phone || st.owner?.phone || '').trim();
+        const customerName = (bill.custName || '').trim() || 'Customer';
+        const message = `Dear ${customerName}, thank you so much for visiting ${bill.branchName}! We truly appreciate your visit and look forward to serving you again.`;
+
+        if (!gatewayUrl) {
+          toast('Direct SMS skipped: add branch SMS Gateway URL in Owner Portal.', true);
+          return;
+        }
+        try {
+          const headers = { 'Content-Type': 'application/json' };
+          if (apiKey) headers['Authorization'] = apiKey;
+          const res = await fetch(gatewayUrl, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ to, from: fromNumber, message, invoice_no: bill.invNo, branch: bill.branchName })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          toast(`Direct SMS sent to ${to} from ${fromNumber || bill.branchName}.`);
+        } catch {
+          toast('Direct SMS failed. Check branch SMS Gateway URL & HTTPS.', true);
+        }
+      }
+
+      function renderListThumb(url, name) {
+        if (url && url.trim()) return `<img src="${esc(url)}" alt="" class="w-12 h-12 rounded-lg object-cover border border-zinc-200 bg-zinc-50 shrink-0" onerror="this.style.display='none'" />`;
+        return `<div class="w-12 h-12 rounded-lg border border-zinc-200 bg-zinc-100 text-zinc-500 text-xs font-bold flex items-center justify-center shrink-0">${esc((name || 'IT').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase())}</div>`;
+      }
+      function renderGridThumb(url, name) {
+        if (url && url.trim()) return `<img src="${esc(url)}" alt="" class="w-full h-28 object-cover rounded-lg border border-zinc-200 bg-zinc-50" onerror="this.style.display='none'" />`;
+        return `<div class="w-full h-28 rounded-lg border border-zinc-200 bg-zinc-100 text-zinc-400 text-lg font-bold flex items-center justify-center">${esc((name || 'IT').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase())}</div>`;
+      }
+
+      async function sb(path, method = 'GET', body = null, extraHeaders = {}) {
+        const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${path}`, {
+          method, headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', ...extraHeaders },
+          body: body ? JSON.stringify(body) : null
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const txt = await res.text();
+        return txt ? JSON.parse(txt) : null;
+      }
+
+      /* PRINTER ENGINE */
+      const printer = { cfg: { mode: 'kiosk', name: 'Windows Print', paper: 80, baudRate: 9600, autoConfirmKiosk: false, vendorId: null, productId: null }, usbDevice: null, usbEndpoint: null, serialPort: null, bleDevice: null, bleChar: null };
+      const showDiag = (m) => { const b = byId('printer-diag'); if (!m) { b.classList.add('hidden'); b.innerHTML = ''; } else { b.innerHTML = m; b.classList.remove('hidden'); } };
+      const checkSecure = () => { if (!window.isSecureContext) { showDiag('Open via HTTPS or http://localhost for WebUSB/Serial/BLE, or use Windows Print.'); return false; } return true; };
+
+      function loadPrinterCfg() { try { const s = JSON.parse(localStorage.getItem(PRINTER_CFG_KEY) || 'null'); if (s && s.mode) printer.cfg = { ...printer.cfg, ...s }; } catch {} byId('printer-baud').value = String(printer.cfg.baudRate || 9600); byId('chk-auto-kiosk').checked = !!printer.cfg.autoConfirmKiosk; updatePrinterUI(); }
+      function savePrinterCfg() { localStorage.setItem(PRINTER_CFG_KEY, JSON.stringify(printer.cfg)); updatePrinterUI(); }
+      function updatePrinterUI() {
+        const ready = printer.cfg.mode === 'kiosk' || (printer.cfg.mode === 'usb' && printer.usbDevice?.opened) || (printer.cfg.mode === 'serial' && printer.serialPort) || (printer.cfg.mode === 'ble' && printer.bleChar && printer.bleDevice?.gatt?.connected);
+        const dot = byId('printer-dot'), lbl = byId('printer-status-label'), mName = byId('modal-printer-name'), mSub = byId('modal-printer-sub');
+        if (printer.cfg.mode === 'kiosk') { dot.className = 'w-2 h-2 rounded-full bg-green-600'; lbl.textContent = `Windows Print (${printer.cfg.paper}mm)`; mName.textContent = 'Windows Print / Silent Kiosk'; mSub.textContent = `Paper: ${printer.cfg.paper}mm • ${printer.cfg.autoConfirmKiosk ? 'Auto-confirm ON' : 'Confirm after print'}`; }
+        else if (printer.cfg.mode === 'none') { dot.className = 'w-2 h-2 rounded-full bg-red-500'; lbl.textContent = 'Select Printer'; mName.textContent = 'Not Connected'; mSub.textContent = 'Choose a printer mode below'; }
+        else if (ready) { dot.className = 'w-2 h-2 rounded-full bg-green-600'; lbl.textContent = `${printer.cfg.name}`; mName.textContent = `${printer.cfg.name} — Connected`; mSub.textContent = `Direct ${printer.cfg.mode.toUpperCase()} (${printer.cfg.paper}mm)`; }
+        else { dot.className = 'w-2 h-2 rounded-full bg-amber-500'; lbl.textContent = `${printer.cfg.name} (Reconnect)`; mName.textContent = `${printer.cfg.name} — Saved`; mSub.textContent = 'Click below to reconnect'; }
+        document.querySelectorAll('.paper-btn').forEach((b) => { b.className = Number(b.dataset.paper) === Number(printer.cfg.paper) ? 'paper-btn flex-1 py-1 rounded-md text-xs font-semibold bg-zinc-900 text-white' : 'paper-btn flex-1 py-1 rounded-md text-xs font-semibold text-zinc-600'; });
+      }
+
+      async function openUsb(dev) {
+        if (!dev.opened) await dev.open();
+        if (dev.configuration === null) await dev.selectConfiguration(1);
+        let epOut = null, lastErr = null;
+        for (const iface of dev.configuration.interfaces) {
+          for (const alt of iface.alternates) {
+            const ep = alt.endpoints.find((e) => e.direction === 'out'); if (!ep) continue;
+            try { await dev.claimInterface(iface.interfaceNumber); if (iface.alternate.alternateSetting !== alt.alternateSetting) await dev.selectAlternateInterface(iface.interfaceNumber, alt.alternateSetting); epOut = ep.endpointNumber; break; } catch (e) { lastErr = e; }
+          }
+          if (epOut) break;
+        }
+        if (!epOut) throw lastErr || new Error('No OUT endpoint found.');
+        printer.usbDevice = dev; printer.usbEndpoint = epOut;
+      }
+      async function ensureSerial(port) { if (!port.writable) await port.open({ baudRate: Number(printer.cfg.baudRate) || 9600, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' }); }
+      async function autoReconnect() {
+        if (!window.isSecureContext) return;
+        try {
+          if (printer.cfg.mode === 'usb' && navigator.usb && printer.cfg.vendorId) { const devs = await navigator.usb.getDevices(); const m = devs.find((d) => d.vendorId === printer.cfg.vendorId && d.productId === printer.cfg.productId) || devs[0]; if (m) { await openUsb(m); updatePrinterUI(); } }
+          else if (printer.cfg.mode === 'serial' && navigator.serial) { const ports = await navigator.serial.getPorts(); if (ports.length) { printer.serialPort = ports[0]; updatePrinterUI(); } }
+        } catch {}
+      }
+
+      function buildEscPos(bill) {
+        const cols = Number(printer.cfg.paper) === 58 ? 32 : 48, enc = new TextEncoder(), chunks = [];
+        const pb = (a) => chunks.push(new Uint8Array(a)), pt = (s) => chunks.push(enc.encode(s.replace(/₹/g, 'Rs.').replace(/\n/g, '\r\n')));
+        const lr = (l, r) => { const a = String(l), b = String(r), sp = Math.max(1, cols - a.length - b.length); return a.slice(0, Math.max(1, cols - b.length - 1)) + ' '.repeat(sp) + b; };
+        const hr = '-'.repeat(cols) + '\n';
+        pb([0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01]); pt((bill.shopName || 'VARA ELECTRONICS').toUpperCase() + '\n'); pb([0x1B, 0x45, 0x00]);
+        if (bill.branchName) pt(bill.branchName + '\n'); if (bill.branchAddr) pt(bill.branchAddr + '\n'); if (bill.branchPhone) pt('Ph: ' + bill.branchPhone + '\n'); if (bill.gstin) pt('GSTIN: ' + bill.gstin + '\n');
+        pb([0x1B, 0x61, 0x00]);
+        pt(hr + lr(`Inv: ${bill.invNo}`, new Date(bill.timestamp).toLocaleDateString('en-IN')) + '\n');
+        pt(lr(`Mode: ${bill.payMode}`, new Date(bill.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })) + '\n');
+        pt(`Cashier: ${bill.workerName}\nCustomer: ${bill.custName || 'Walk-in'}\nMobile: ${bill.custPhone || '-'}\n`);
+        pt(hr + lr('ITEM (QTY x RATE)', 'AMT') + '\n' + hr);
+        (bill.items || []).forEach((it) => pt(lr(it.name, (it.price * it.qty).toFixed(2)) + '\n' + `  ${it.qty} x ${it.price.toFixed(2)}\n`));
+        pt(hr + lr('Subtotal', 'Rs.' + bill.sub.toFixed(2)) + '\n');
+        if (bill.gst > 0) pt(lr(`CGST (${bill.gst / 2}%)`, 'Rs.' + bill.cgst.toFixed(2)) + '\n' + lr(`SGST (${bill.gst / 2}%)`, 'Rs.' + bill.sgst.toFixed(2)) + '\n');
+        pt(hr); pb([0x1B, 0x45, 0x01]); pt(lr('GRAND TOTAL', 'Rs.' + bill.grand.toFixed(2)) + '\n'); pb([0x1B, 0x45, 0x00]);
+        pt(hr); pb([0x1B, 0x61, 0x01]); pt(`Thank you for visiting ${bill.branchName}!\n`); pb([0x1B, 0x64, 0x04, 0x1D, 0x56, 0x42, 0x00]);
+        const out = new Uint8Array(chunks.reduce((s, c) => s + c.length, 0)); let off = 0; chunks.forEach((c) => { out.set(c, off); off += c.length; }); return out;
+      }
+
+      function renderHtmlReceipt(bill) {
+        const rows = (bill.items || []).map((i) => `<tr><td>${esc(i.name)}</td><td style="text-align:center;">${i.qty}</td><td style="text-align:right;">${Number(i.price).toFixed(2)}</td><td style="text-align:right;">${(Number(i.price) * Number(i.qty)).toFixed(2)}</td></tr>`).join('');
+        byId('print-area').style.maxWidth = Number(printer.cfg.paper) === 58 ? '58mm' : '80mm';
+        byId('print-area').innerHTML = `<div style="text-align:center;"><strong>${esc(bill.shopName)}</strong><br/>${esc(bill.branchName)}<br/>${bill.branchAddr ? esc(bill.branchAddr) + '<br/>' : ''}${bill.branchPhone ? 'Ph: ' + esc(bill.branchPhone) : ''}${bill.gstin ? '<br/>GSTIN: ' + esc(bill.gstin) : ''}</div><div class="rcpt-hr"></div><div>Inv: <strong>${esc(bill.invNo)}</strong> | ${new Date(bill.timestamp).toLocaleString('en-IN')}</div><div>Cashier: ${esc(bill.workerName)} | ${esc(bill.payMode)}</div><div>Customer: <strong>${esc(bill.custName || 'Walk-in')}</strong></div><div>Mobile: <strong>${esc(bill.custPhone || '-')}</strong></div><div class="rcpt-hr"></div><table style="width:100%;font-size:11px;"><thead><tr><th style="text-align:left;">ITEM</th><th>QTY</th><th style="text-align:right;">RATE</th><th style="text-align:right;">AMT</th></tr></thead><tbody>${rows}</tbody></table><div class="rcpt-hr"></div><div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(bill.sub).toFixed(2)}</span></div>${bill.gst > 0 ? `<div style="display:flex;justify-content:space-between;"><span>CGST (${bill.gst/2}%)</span><span>₹${Number(bill.cgst).toFixed(2)}</span></div><div style="display:flex;justify-content:space-between;"><span>SGST (${bill.gst/2}%)</span><span>₹${Number(bill.sgst).toFixed(2)}</span></div>` : ''}<div class="rcpt-hr"></div><div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;"><span>GRAND TOTAL</span><span>₹${Number(bill.grand).toFixed(2)}</span></div><div class="rcpt-hr"></div><div style="text-align:center;font-size:10px;">Thank you for visiting ${esc(bill.branchName)}!</div>`;
+      }
+
+      async function sendDirectEscPos(bill) {
+        const bytes = buildEscPos(bill);
+        if (printer.cfg.mode === 'usb') {
+          if (!printer.usbDevice?.opened) await autoReconnect();
+          if (!printer.usbDevice?.opened) throw new Error('USB printer disconnected.');
+          for (let i = 0; i < bytes.length; i += 64) { const r = await printer.usbDevice.transferOut(printer.usbEndpoint, bytes.slice(i, i + 64)); if (r.status !== 'ok') throw new Error('USB transfer failed.'); }
+          return true;
+        }
+        if (printer.cfg.mode === 'serial') {
+          if (!printer.serialPort) await autoReconnect();
+          if (!printer.serialPort) throw new Error('COM printer disconnected.');
+          await ensureSerial(printer.serialPort);
+          const w = printer.serialPort.writable.getWriter(); try { await w.write(bytes); } finally { w.releaseLock(); }
+          return true;
+        }
+        if (printer.cfg.mode === 'ble') {
+          if (!printer.bleChar || !printer.bleDevice?.gatt?.connected) throw new Error('Bluetooth printer disconnected.');
+          for (let i = 0; i < bytes.length; i += 20) {
+            const sl = bytes.slice(i, i + 20);
+            if (printer.bleChar.properties.writeWithoutResponse) await printer.bleChar.writeValueWithoutResponse(sl); else await printer.bleChar.writeValue(sl);
+            await sleep(15);
+          }
+          return true;
+        }
+        return false;
+      }
+
+      /* POS STATE */
+      const st = {
+        ownerId: localStorage.getItem(BOUND_OWNER_KEY) || null, viewMode: localStorage.getItem(VIEW_MODE_KEY) || 'list',
+        histRange: 'TODAY', histFrom: '', histTo: '', owner: null, branches: [], workers: [], items: [], stock: [], sales: [], saleItems: [],
+        session: null, cart: [], lastBranchSig: '', busyBilling: false, pendingBill: null
+      };
+      const getLiveBranch = () => st.session ? (st.branches.find((b) => b.id === st.session.branchId) || null) : null;
+      const getBranchItems = () => st.session ? st.items.filter((i) => i.branch_id === st.session.branchId) : [];
+
+      function getAvail(itId) {
+        const brId = st.session.branchId, s = st.stock.find((x) => x.branch_id === brId && x.item_id === itId), shipped = s ? Number(s.shipped_qty) : 0;
+        const sold = st.saleItems.filter((x) => x.branch_id === brId && x.item_id === itId).reduce((a, x) => a + Number(x.qty), 0);
+        return { shipped, sold, avail: Math.max(0, shipped - sold) };
+      }
+      function syncCart() {
+        if (!st.session) return;
+        const map = new Map(getBranchItems().map((i) => [i.id, i]));
+        st.cart = st.cart.map((c) => { const l = map.get(c.id); if (!l) return null; const { avail } = getAvail(l.id); return avail > 0 ? { id: l.id, name: l.name, price: Number(l.price), qty: Math.min(c.qty, avail), image_url: l.image_url || '' } : null; }).filter(Boolean);
+      }
+      function updateViewToggleUI() {
+        const g = st.viewMode === 'grid';
+        byId('btn-view-list').className = g ? 'px-2.5 py-1.5 rounded-md text-xs font-semibold text-zinc-600' : 'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white text-zinc-900 shadow-sm';
+        byId('btn-view-grid').className = g ? 'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white text-zinc-900 shadow-sm' : 'px-2.5 py-1.5 rounded-md text-xs font-semibold text-zinc-600';
+      }
+      function setHistoryRange(range) {
+        st.histRange = range; const now = new Date(), today = toYMD(now); let f = '', t = '';
+        if (range === 'TODAY') { f = today; t = today; } else if (range === 'YESTERDAY') { const y = new Date(now); y.setDate(y.getDate() - 1); f = toYMD(y); t = f; } else if (range === '7D') { const d = new Date(now); d.setDate(d.getDate() - 6); f = toYMD(d); t = today; }
+        st.histFrom = f; st.histTo = t; byId('hist-from').value = f; byId('hist-to').value = t;
+        document.querySelectorAll('.hist-pill').forEach((b) => { b.className = b.dataset.hrange === range ? 'hist-pill px-2.5 py-1 rounded-md border border-zinc-900 bg-zinc-900 text-white text-xs font-semibold' : 'hist-pill px-2.5 py-1 rounded-md border border-zinc-300 bg-white text-zinc-700 text-xs font-medium'; });
+        renderHistory();
+      }
+
+      async function loadData(isAuto = false) {
+        if (!st.ownerId) { byId('owner-bind-screen').classList.remove('hidden'); byId('login-screen').classList.add('hidden'); byId('pos-shell').classList.add('hidden'); return; }
+        if (isAuto && st.pendingBill) return;
+        const oid = encodeURIComponent(st.ownerId);
+        try {
+          const [owners, branches, workers, items, stock, sales, saleItems] = await Promise.all([
+            sb(`owners?id=eq.${oid}&select=*`), sb(`branches?owner_id=eq.${oid}&select=*&order=id.asc`),
+            sb(`workers?owner_id=eq.${oid}&select=*`), sb(`items?owner_id=eq.${oid}&select=*&order=id.asc`),
+            sb(`branch_stock?owner_id=eq.${oid}&select=*`), sb(`sales?owner_id=eq.${oid}&select=*&order=created_at.desc&limit=500`),
+            sb(`sale_items?owner_id=eq.${oid}&select=*`)
+          ]);
+          st.owner = owners[0] || null;
+          if (!st.owner) { localStorage.removeItem(BOUND_OWNER_KEY); st.ownerId = null; loadData(); return; }
+          st.branches = branches || []; st.workers = workers || []; st.items = items || []; st.stock = stock || []; st.sales = sales || []; st.saleItems = saleItems || [];
+          byId('owner-bind-screen').classList.add('hidden');
+
+          const shopName = st.owner.shop_name || 'VARA ELECTRONICS', sc = getShopShortcut(shopName).slice(0, 2);
+          document.title = `${shopName} — POS`; byId('login-shop-name').textContent = shopName; byId('login-monogram').textContent = sc; byId('hdr-shop').textContent = shopName; byId('hdr-monogram').textContent = sc;
+
+          if (st.session) {
+            const lb = getLiveBranch(), lw = st.workers.find((w) => w.id === st.session.workerId);
+            if (!lb || lb.active === false || !lw || lw.active === false || lw.branch_id !== st.session.branchId) { st.session = null; st.cart = []; sessionStorage.removeItem(SESSION_KEY); toast('Signed out by owner update.', true); renderLogin(); return; }
+            if (lb.name !== st.session.branchName || lw.name !== st.session.workerName) { st.session.branchName = lb.name; st.session.workerName = lw.name; sessionStorage.setItem(SESSION_KEY, JSON.stringify(st.session)); }
+            syncCart(); renderPOS();
+            if (!byId('modal-history').classList.contains('hidden')) renderHistory();
+          } else renderLogin();
+        } catch { if (!isAuto) toast('Cannot connect to database.', true); }
+      }
+
+      function renderLogin() {
+        const shopName = st.owner?.shop_name || 'VARA ELECTRONICS';
+        byId('login-shop-name').textContent = shopName; byId('login-monogram').textContent = getShopShortcut(shopName).slice(0, 2);
+        const sel = byId('login-branch'), act = st.branches.filter((b) => b.active !== false), sig = act.map((b) => `${b.id}:${b.name}`).join('|');
+        if (sig !== st.lastBranchSig) { const p = sel.value; sel.innerHTML = act.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(''); if (p && act.some((b) => b.id === p)) sel.value = p; st.lastBranchSig = sig; }
+        byId('login-screen').classList.remove('hidden'); byId('pos-shell').classList.add('hidden');
+      }
+
+      function renderPOS() {
+        byId('login-screen').classList.add('hidden'); byId('pos-shell').classList.remove('hidden');
+        updateViewToggleUI();
+        const shopName = st.owner?.shop_name || 'VARA ELECTRONICS', gst = Number(st.owner?.gst_rate ?? 18), lb = getLiveBranch();
+        byId('hdr-shop').textContent = shopName; byId('hdr-monogram').textContent = getShopShortcut(shopName).slice(0, 2);
+        byId('hdr-branch').textContent = lb ? lb.name : st.session.branchName;
+        byId('hdr-branch-meta').textContent = lb ? [lb.address, lb.phone].filter(Boolean).join(' • ') : '';
+        byId('hdr-worker').textContent = st.session.workerName; byId('hdr-gst').textContent = `GST ${gst}%`;
+        byId('sms-sender-badge').innerHTML = lb?.sms_gateway_url
+          ? `<span class="text-green-700 font-semibold">Direct SMS Ready</span> <span class="mono text-[10px]">(${esc(lb.phone || 'Branch SIM')})</span>`
+          : `<span class="text-amber-700">Set SMS Gateway in Owner Portal</span>`;
+
+        const q = byId('search').value.trim().toLowerCase(), list = getBranchItems().filter((i) => !q || (i.name || '').toLowerCase().includes(q) || (i.sku || '').toLowerCase().includes(q)), box = byId('item-list');
+        if (!list.length) { box.className = 'flex-1 overflow-y-auto'; box.innerHTML = '<div class="text-center text-xs text-zinc-500 py-16">No items assigned to this branch yet.</div>'; }
+        else if (st.viewMode === 'grid') {
+          box.className = 'flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start bg-[#fafafa]';
+          box.innerHTML = list.map((it) => {
+            const { avail } = getAvail(it.id), inC = (st.cart.find((c) => c.id === it.id)?.qty) || 0, dis = avail <= 0 || inC >= avail;
+            return `<button type="button" data-add="${esc(it.id)}" ${dis ? 'disabled' : ''} class="text-left bg-white border border-zinc-200 hover:border-zinc-900 rounded-xl p-2.5 flex flex-col justify-between gap-2 ${dis ? 'opacity-50 cursor-not-allowed' : ''}">${renderGridThumb(it.image_url, it.name)}<div><div class="font-semibold text-xs text-zinc-900 line-clamp-2">${esc(it.name)}</div><div class="flex items-center justify-between mt-1.5"><strong class="mono text-xs">${fmt(it.price)}</strong><span class="px-1.5 py-0.5 rounded text-[10px] mono font-semibold ${avail <= 5 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${avail <= 0 ? 'Out' : 'Avl ' + avail}</span></div></div><div class="w-full py-1.5 rounded-lg text-center text-[11px] font-semibold ${inC ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-800'}">${avail <= 0 ? 'Out of Stock' : (inC ? `In Cart (${inC}) +` : '+ Add')}</div></button>`;
+          }).join('');
+        } else {
+          box.className = 'flex-1 overflow-y-auto divide-y divide-zinc-100';
+          box.innerHTML = list.map((it) => {
+            const { shipped, sold, avail } = getAvail(it.id), inC = (st.cart.find((c) => c.id === it.id)?.qty) || 0, dis = avail <= 0 || inC >= avail;
+            return `<div class="px-4 py-3 hover:bg-zinc-50 flex flex-wrap items-center justify-between gap-3"><div class="flex items-center gap-3">${renderListThumb(it.image_url, it.name)}<div><div class="font-semibold text-sm">${esc(it.name)} ${it.sku ? `<span class="mono text-[11px] text-zinc-400 font-normal">(${esc(it.sku)})</span>` : ''}</div><div class="flex gap-1.5 mt-1 text-[11px] mono font-medium"><span class="px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600">Ship: ${shipped}</span><span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">Sold: ${sold}</span><span class="px-1.5 py-0.5 rounded ${avail <= 5 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">Avail: ${avail}</span></div></div></div><div class="flex items-center gap-3"><strong class="mono text-sm">${fmt(it.price)}</strong><button data-add="${esc(it.id)}" ${dis ? 'disabled' : ''} class="px-3.5 py-2 rounded-lg text-xs font-semibold ${dis ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-900 hover:bg-zinc-700 text-white'}">${avail <= 0 ? 'Out' : '+ Add'}${inC ? ` (${inC})` : ''}</button></div></div>`;
+          }).join('');
+        }
+
+        const sub = st.cart.reduce((a, c) => a + c.price * c.qty, 0), gstAmt = +(sub * gst / 100).toFixed(2);
+        byId('s-sub').textContent = fmt(sub); byId('r-gst').classList.toggle('hidden', gst === 0); byId('l-gst').textContent = `GST (${gst}%)`; byId('s-gst').textContent = fmt(gstAmt); byId('s-tot').textContent = fmt(sub + gstAmt);
+        byId('cart-list').innerHTML = st.cart.map((c) => `<div class="bg-white p-2.5 rounded-lg border border-zinc-200 flex justify-between items-center text-xs"><div><strong>${esc(c.name)}</strong><div class="mono text-zinc-500 mt-0.5">${fmt(c.price)} × ${c.qty}</div></div><div class="flex items-center gap-2"><button data-dec="${esc(c.id)}" class="w-6 h-6 bg-zinc-100 hover:bg-red-100 hover:text-red-600 rounded font-bold">-</button><strong class="mono min-w-[62px] text-right">${fmt(c.price * c.qty)}</strong></div></div>`).join('') || '<div class="text-center text-xs text-zinc-400 py-14">Add items to start billing</div>';
+      }
+
+      function renderHistory() {
+        if (!st.session) return;
+        const q = byId('history-search').value.trim().toLowerCase();
+        const bills = st.sales.filter((s) => s.branch_id === st.session.branchId && (!st.histFrom || toYMD(s.created_at) >= st.histFrom) && (!st.histTo || toYMD(s.created_at) <= st.histTo) && (!q || (s.invoice_no || '').toLowerCase().includes(q) || (s.customer_name || '').toLowerCase().includes(q) || (s.customer_phone || '').toLowerCase().includes(q)));
+        let total = 0, upi = 0, cash = 0, card = 0, uc = 0, cc = 0, dc = 0;
+        bills.forEach((s) => { const a = Number(s.grand_total || 0); total += a; const m = (s.payment_mode || 'UPI').toUpperCase(); if (m === 'CASH') { cash += a; cc++; } else if (m === 'CARD') { card += a; dc++; } else { upi += a; uc++; } });
+        byId('hist-count').textContent = bills.length; byId('hist-total').textContent = fmt(total);
+        byId('hist-upi').textContent = fmt(upi); byId('hist-upi-cnt').textContent = `${uc} bills`;
+        byId('hist-cash').textContent = fmt(cash); byId('hist-cash-cnt').textContent = `${cc} bills`;
+        byId('hist-card').textContent = fmt(card); byId('hist-card-cnt').textContent = `${dc} bills`;
+        byId('history-list').innerHTML = bills.length ? bills.map((s) => {
+          const items = st.saleItems.filter((si) => si.sale_id === s.id), dt = new Date(s.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }), mode = (s.payment_mode || 'UPI').trim();
+          const mc = mode.toUpperCase() === 'CASH' ? 'bg-green-50 text-green-700 border border-green-200' : (mode.toUpperCase() === 'CARD' ? 'bg-zinc-100 text-zinc-700 border border-zinc-200' : 'bg-blue-50 text-blue-700 border border-blue-200');
+          return `<div class="px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-zinc-50"><div><div class="flex items-center gap-2"><strong class="mono text-sm">${esc(s.invoice_no)}</strong><span class="px-2 py-0.5 rounded text-[11px] font-semibold ${mc}">${esc(mode)}</span><span class="text-xs text-zinc-500">${dt}</span></div><div class="text-xs text-zinc-500 mt-0.5">Cashier: ${esc(s.worker_name)} ${s.customer_name ? `• Cust: ${esc(s.customer_name)}` : ''} ${s.customer_phone ? `(${esc(s.customer_phone)})` : ''} &bull; ${items.length} item(s)</div></div><strong class="mono text-sm">${fmt(s.grand_total)}</strong></div>`;
+        }).join('') : '<div class="text-center text-xs text-zinc-500 py-14">No bills found.</div>';
+      }
+
+      async function commitBillToDatabase(bill) {
+        st.busyBilling = true; byId('btn-print').disabled = true;
+        try {
+          await sb('sales', 'POST', { id: bill.saleId, owner_id: st.ownerId, invoice_no: bill.invNo, branch_id: st.session.branchId, branch_name: bill.branchName, worker_id: st.session.workerId, worker_name: bill.workerName, customer_name: bill.custName, customer_phone: bill.custPhone, payment_mode: bill.payMode, gst_rate: bill.gst, subtotal: bill.sub, cgst: bill.cgst, sgst: bill.sgst, grand_total: bill.grand });
+          await sb('sale_items', 'POST', bill.items.map((c) => ({ sale_id: bill.saleId, owner_id: st.ownerId, branch_id: st.session.branchId, item_id: c.id, item_name: c.name, qty: c.qty, unit_price: c.price, line_total: +(c.price * c.qty).toFixed(2) })));
+          await sb(`owners?id=eq.${encodeURIComponent(st.ownerId)}`, 'PATCH', { next_invoice_no: bill.nextInvoiceNo });
+          st.cart = []; byId('c-name').value = ''; byId('c-phone').value = ''; st.pendingBill = null;
+          await loadData(false); toast(`Bill ${bill.invNo} printed & counted.`);
+          await sendDirectBranchSms(bill);
+        } catch { toast('Failed to save bill.', true); }
+        finally { st.busyBilling = false; byId('btn-print').disabled = false; }
+      }
+
+      async function printAndCountBill() {
+        if (st.busyBilling || st.pendingBill) return;
+        if (!st.cart.length) { toast('Add items first.', true); return; }
+        if (printer.cfg.mode === 'none') { toast('Select a printer first.', true); return; }
+        const lb = getLiveBranch(), shopName = st.owner?.shop_name || 'VARA ELECTRONICS', branchName = lb ? lb.name : st.session.branchName;
+        const gst = Number(st.owner?.gst_rate ?? 18), sub = +st.cart.reduce((a, c) => a + c.price * c.qty, 0).toFixed(2), cgst = +(sub * (gst / 2) / 100).toFixed(2), sgst = cgst, grand = +(sub + cgst + sgst).toFixed(2);
+        const curNo = Number(st.owner?.next_invoice_no || 1001), invNo = `${getShopShortcut(shopName)}-${String(curNo).padStart(4, '0')}`;
+        const bill = { saleId: 'SALE-' + Date.now(), nextInvoiceNo: curNo + 1, shopName, branchName, branchAddr: lb?.address || st.owner.address || '', branchPhone: lb?.phone || st.owner.phone || '', gstin: st.owner?.gstin || '', invNo, timestamp: new Date().toISOString(), workerName: st.session.workerName, payMode: byId('pay-mode').value, custName: byId('c-name').value.trim(), custPhone: byId('c-phone').value.trim(), items: [...st.cart], sub, gst, cgst, sgst, grand };
+
+        if (printer.cfg.mode !== 'kiosk') {
+          st.busyBilling = true; byId('btn-print').disabled = true;
+          try { if (!(await sendDirectEscPos(bill))) throw new Error('Print failed.'); await commitBillToDatabase(bill); }
+          catch (err) { toast(`${err.message || 'Print failed'} — bill NOT counted.`, true); st.busyBilling = false; byId('btn-print').disabled = false; }
+          return;
+        }
+        renderHtmlReceipt(bill); st.pendingBill = bill;
+        let done = false;
+        const onAfter = () => {
+          if (done) return; done = true; window.removeEventListener('afterprint', onAfter);
+          if (!st.pendingBill) return;
+          if (printer.cfg.autoConfirmKiosk) commitBillToDatabase(st.pendingBill);
+          else { byId('confirm-inv-no').textContent = st.pendingBill.invNo; byId('confirm-inv-tot').textContent = fmt(st.pendingBill.grand); byId('modal-confirm-print').classList.remove('hidden'); }
+        };
+        window.addEventListener('afterprint', onAfter);
+        requestAnimationFrame(() => setTimeout(() => window.print(), 100));
+      }
+
+      /* EVENTS */
+      byId('btn-confirm-printed').addEventListener('click', () => { byId('modal-confirm-print').classList.add('hidden'); if (st.pendingBill) commitBillToDatabase(st.pendingBill); });
+      byId('btn-cancel-printed').addEventListener('click', () => { byId('modal-confirm-print').classList.add('hidden'); st.pendingBill = null; toast('Print cancelled — bill not counted.'); });
+      byId('btn-view-list').addEventListener('click', () => { st.viewMode = 'list'; localStorage.setItem(VIEW_MODE_KEY, 'list'); renderPOS(); });
+      byId('btn-view-grid').addEventListener('click', () => { st.viewMode = 'grid'; localStorage.setItem(VIEW_MODE_KEY, 'grid'); renderPOS(); });
+
+      byId('btn-open-history').addEventListener('click', () => { byId('history-search').value = ''; setHistoryRange('TODAY'); byId('modal-history').classList.remove('hidden'); });
+      byId('btn-close-history').addEventListener('click', () => byId('modal-history').classList.add('hidden'));
+      byId('btn-done-history').addEventListener('click', () => byId('modal-history').classList.add('hidden'));
+      byId('hist-presets').addEventListener('click', (e) => { const b = e.target.closest('[data-hrange]'); if (b) setHistoryRange(b.dataset.hrange); });
+      byId('hist-from').addEventListener('change', () => { st.histFrom = byId('hist-from').value; st.histRange = 'CUSTOM'; document.querySelectorAll('.hist-pill').forEach((b) => { b.className = 'hist-pill px-2.5 py-1 rounded-md border border-zinc-300 bg-white text-zinc-700 text-xs font-medium'; }); renderHistory(); });
+      byId('hist-to').addEventListener('change', () => { st.histTo = byId('hist-to').value; st.histRange = 'CUSTOM'; document.querySelectorAll('.hist-pill').forEach((b) => { b.className = 'hist-pill px-2.5 py-1 rounded-md border border-zinc-300 bg-white text-zinc-700 text-xs font-medium'; }); renderHistory(); });
+      byId('history-search').addEventListener('input', renderHistory);
+
+      byId('btn-open-printer').addEventListener('click', () => { showDiag(''); updatePrinterUI(); byId('modal-printer').classList.remove('hidden'); });
+      byId('btn-close-printer').addEventListener('click', () => byId('modal-printer').classList.add('hidden'));
+      byId('btn-done-printer').addEventListener('click', () => byId('modal-printer').classList.add('hidden'));
+      document.querySelectorAll('.paper-btn').forEach((b) => b.addEventListener('click', () => { printer.cfg.paper = Number(b.dataset.paper); savePrinterCfg(); }));
+      byId('chk-auto-kiosk').addEventListener('change', (e) => { printer.cfg.autoConfirmKiosk = e.target.checked; savePrinterCfg(); });
+      byId('printer-baud').addEventListener('change', async (e) => { printer.cfg.baudRate = Number(e.target.value) || 9600; if (printer.serialPort?.writable) { try { await printer.serialPort.close(); } catch {} } savePrinterCfg(); });
+      byId('btn-pair-kiosk').addEventListener('click', () => { showDiag(''); printer.cfg = { ...printer.cfg, mode: 'kiosk', name: 'Windows Print', vendorId: null, productId: null }; savePrinterCfg(); toast('Windows Print enabled.'); });
+      byId('btn-pair-serial').addEventListener('click', async () => { showDiag(''); if (!checkSecure() || !navigator.serial) return; try { const port = await navigator.serial.requestPort(); await ensureSerial(port); printer.serialPort = port; printer.cfg = { ...printer.cfg, mode: 'serial', name: 'COM Printer', vendorId: null, productId: null }; savePrinterCfg(); toast('COM Printer connected.'); } catch (err) { if (err.name !== 'NotFoundError') showDiag(esc(err.message)); } });
+      byId('btn-pair-usb').addEventListener('click', async () => { showDiag(''); if (!checkSecure() || !navigator.usb) return; try { const dev = await navigator.usb.requestDevice({ filters: [] }); await openUsb(dev); printer.cfg = { ...printer.cfg, mode: 'usb', name: dev.productName || 'USB Printer', vendorId: dev.vendorId, productId: dev.productId }; savePrinterCfg(); toast('USB Printer connected.'); } catch (err) { if (err.name !== 'NotFoundError') showDiag(/access denied|claim/i.test(err.message) ? 'Windows driver lock: use Windows Print or Select COM, or install WinUSB via Zadig.' : esc(err.message)); } });
+      byId('btn-pair-ble').addEventListener('click', async () => {
+        showDiag(''); if (!checkSecure() || !navigator.bluetooth) return;
+        const svcs = ['000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000ff00-0000-1000-8000-00805f9b34fb', '0000ae30-0000-1000-8000-00805f9b34fb'];
+        try {
+          const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: svcs }), srv = await dev.gatt.connect(); let ch = null;
+          for (const uuid of svcs) { try { const s = await srv.getPrimaryService(uuid); ch = (await s.getCharacteristics()).find((c) => c.properties.writeWithoutResponse || c.properties.write); if (ch) break; } catch {} }
+          if (!ch) { for (const s of (await srv.getPrimaryServices().catch(() => []))) { if (s.uuid.startsWith('00001800') || s.uuid.startsWith('00001801')) continue; try { ch = (await s.getCharacteristics()).find((c) => c.properties.writeWithoutResponse || c.properties.write); if (ch) break; } catch {} } }
+          if (!ch) throw new Error('No printable BLE characteristic found.');
+          printer.bleDevice = dev; printer.bleChar = ch; printer.cfg = { ...printer.cfg, mode: 'ble', name: dev.name || 'BLE Printer', vendorId: null, productId: null }; savePrinterCfg(); toast('Bluetooth Printer paired.');
+        } catch (err) { if (err.name !== 'NotFoundError') showDiag(esc(err.message)); }
+      });
+      byId('btn-forget-printer').addEventListener('click', async () => {
+        showDiag(''); if (printer.serialPort?.writable) { try { await printer.serialPort.close(); } catch {} } if (printer.usbDevice?.opened) { try { await printer.usbDevice.close(); } catch {} } if (printer.bleDevice?.gatt?.connected) { try { printer.bleDevice.gatt.disconnect(); } catch {} }
+        printer.usbDevice = null; printer.serialPort = null; printer.bleDevice = null; printer.bleChar = null;
+        printer.cfg = { mode: 'none', name: 'Not Connected', paper: 80, baudRate: 9600, autoConfirmKiosk: false, vendorId: null, productId: null }; byId('printer-baud').value = '9600'; byId('chk-auto-kiosk').checked = false; savePrinterCfg(); toast('Printer reset.');
+      });
+      byId('btn-test-print').addEventListener('click', async () => {
+        const lb = getLiveBranch(), shopName = st.owner?.shop_name || 'VARA ELECTRONICS';
+        const tb = { shopName, branchName: lb?.name || 'Test Branch', branchAddr: lb?.address || '', branchPhone: lb?.phone || '', gstin: st.owner?.gstin || '', invNo: `${getShopShortcut(shopName)}-TEST`, timestamp: new Date().toISOString(), workerName: st.session?.workerName || 'Cashier', payMode: 'UPI', custName: 'Sample Customer', custPhone: '9876543210', items: [{ name: '9W LED Bulb', qty: 1, price: 120 }], sub: 120, gst: 18, cgst: 10.8, sgst: 10.8, grand: 141.6 };
+        if (printer.cfg.mode === 'kiosk') { renderHtmlReceipt(tb); requestAnimationFrame(() => setTimeout(() => window.print(), 100)); }
+        else { try { await sendDirectEscPos(tb); toast('Test printed.'); } catch (e) { toast(e.message || 'Test print failed.', true); } }
+      });
+
+      byId('bind-form').addEventListener('submit', async (e) => {
+        e.preventDefault(); const u = byId('bind-user').value.trim(), p = byId('bind-pass').value.trim(), err = byId('bind-err'); err.classList.add('hidden');
+        try {
+          const owners = await sb('owners?select=*'), match = owners.find((o) => (o.username || '').trim().toLowerCase() === u.toLowerCase() && (o.password || '').trim() === p);
+          if (!match) { err.textContent = 'Invalid owner credentials.'; err.classList.remove('hidden'); return; }
+          st.ownerId = match.id; localStorage.setItem(BOUND_OWNER_KEY, match.id); byId('bind-form').reset(); await loadData(false); toast(`Linked to ${match.shop_name}.`);
+        } catch { err.textContent = 'Cannot connect to database.'; err.classList.remove('hidden'); }
+      });
+      byId('btn-unlink-owner').addEventListener('click', () => { const pw = prompt('Enter Owner password to unlink:'); if (pw !== null && st.owner && pw.trim() === (st.owner.password || '').trim()) { localStorage.removeItem(BOUND_OWNER_KEY); st.ownerId = null; st.lastBranchSig = ''; loadData(false); } else if (pw !== null) toast('Incorrect password.', true); });
+      byId('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault(); const brId = byId('login-branch').value, u = byId('login-user').value.trim(), p = byId('login-pass').value.trim(), err = byId('login-err'); err.classList.add('hidden');
+        const w = st.workers.find((x) => (x.username || '').trim().toLowerCase() === u.toLowerCase() && (x.password || '').trim() === p);
+        if (!w) { err.textContent = 'Invalid worker credentials.'; err.classList.remove('hidden'); return; }
+        if (w.branch_id !== brId) { err.textContent = 'Access denied for this branch.'; err.classList.remove('hidden'); return; }
+        const br = st.branches.find((b) => b.id === brId), now = new Date().toISOString();
+        try {
+          const [, logs] = await Promise.all([sb(`workers?id=eq.${encodeURIComponent(w.id)}`, 'PATCH', { last_login_at: now }), sb('worker_login_logs', 'POST', { owner_id: st.ownerId, worker_id: w.id, worker_name: w.name, branch_id: br.id, branch_name: br.name, login_at: now }, { Prefer: 'return=representation' })]);
+          st.session = { workerId: w.id, workerName: w.name, branchId: br.id, branchName: br.name, loginLogId: logs?.[0]?.id || null };
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(st.session)); renderPOS(); toast('Shift started.');
+        } catch { err.textContent = 'Cannot record login.'; err.classList.remove('hidden'); }
+      });
+      byId('btn-logout').addEventListener('click', async () => { if (st.session?.loginLogId) { try { await sb(`worker_login_logs?id=eq.${st.session.loginLogId}`, 'PATCH', { logout_at: new Date().toISOString() }); } catch {} } st.session = null; st.cart = []; sessionStorage.removeItem(SESSION_KEY); renderLogin(); toast('Shift ended.'); });
+      byId('search').addEventListener('input', renderPOS);
+      byId('item-list').addEventListener('click', (e) => { const b = e.target.closest('[data-add]'); if (!b || b.disabled) return; const it = getBranchItems().find((x) => x.id === b.dataset.add); if (!it) return; const ex = st.cart.find((c) => c.id === it.id); if (ex) ex.qty++; else st.cart.push({ id: it.id, name: it.name, price: Number(it.price), qty: 1, image_url: it.image_url || '' }); renderPOS(); });
+      byId('cart-list').addEventListener('click', (e) => { const b = e.target.closest('[data-dec]'); if (!b) return; const i = st.cart.findIndex((c) => c.id === b.dataset.dec); if (i > -1) { st.cart[i].qty--; if (st.cart[i].qty <= 0) st.cart.splice(i, 1); renderPOS(); } });
+      byId('btn-print').addEventListener('click', printAndCountBill);
+
+      loadPrinterCfg(); autoReconnect();
+      try { st.session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch {}
+      loadData(false);
+      setInterval(() => { if (st.ownerId) loadData(true); }, 5000);
+    })();
+  </script>
+</body>
+</html>

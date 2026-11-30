@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VARA ELECTRONICS — Owner Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root{--bg:#f4f5f7;--surface:#fff;--surface-2:#fafafa;--ink:#111827;--ink-2:#52525b;--border:#e4e4e7;--border-2:#d4d4d8;--primary:#18181b;--primary-h:#27272a;--blue:#2563eb;--blue-s:#eff6ff;--green:#15803d;--green-s:#f0fdf4;--amber:#b45309;--amber-s:#fffbeb;--red:#dc2626;--red-s:#fef2f2;--r:10px}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    button,input,select,textarea{font-family:inherit;font-size:inherit}
+    button{cursor:pointer;transition:background .14s,border-color .14s,color .14s}button:disabled{opacity:.45;cursor:not-allowed}
+    .hidden{display:none!important}.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+    #auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .auth-card{width:100%;max-width:400px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:30px 26px;box-shadow:0 4px 16px rgba(0,0,0,.05)}
+    .auth-header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+    .monogram{width:36px;height:36px;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);padding:4px;border-radius:8px;margin-bottom:16px}
+    .auth-tab{padding:8px;border:none;border-radius:6px;background:transparent;color:var(--ink-2);font-weight:600;font-size:12.5px}
+    .auth-tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+    .auth-input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border-2);background:#fff;margin-bottom:12px;outline:none}
+    .auth-input:focus{border-color:var(--primary)}
+    .pw-wrap{position:relative;margin-bottom:12px}.pw-wrap .auth-input{margin-bottom:0;padding-right:54px}
+    .pw-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--ink-2);font-size:11px;font-weight:600}
+    .err-box{background:var(--red-s);border:1px solid #fecaca;color:var(--red);padding:9px 12px;border-radius:8px;font-size:12.5px;font-weight:500;margin-bottom:14px}
+
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:7px;border:1px solid transparent;font-size:12.5px;font-weight:600;white-space:nowrap}
+    .btn-primary{background:var(--primary);color:#fff}.btn-primary:hover:not(:disabled){background:var(--primary-h)}
+    .btn-outline{background:#fff;color:var(--ink);border-color:var(--border-2)}.btn-outline:hover:not(:disabled){background:var(--surface-2);border-color:var(--ink)}
+    .btn-red{background:var(--red-s);color:var(--red);border-color:#fecaca}.btn-red:hover:not(:disabled){background:var(--red);color:#fff}
+    .btn-green{background:var(--green-s);color:var(--green);border-color:#bbf7d0}.btn-green:hover:not(:disabled){background:var(--green);color:#fff}
+    .btn-xs{padding:4px 9px;font-size:11.5px;border-radius:6px}
+    .link-btn{background:none;border:none;padding:0;font-weight:600;color:var(--blue);text-align:left;text-decoration:underline;text-underline-offset:2px}
+    .link-btn:hover{color:#1d4ed8}
+
+    .count-btn{
+      display:inline-flex;align-items:center;justify-content:center;min-width:34px;
+      padding:3px 10px;border-radius:6px;border:1px solid #bfdbfe;
+      background:var(--blue-s);color:var(--blue);font-weight:700;font-size:12px;
+    }
+    .count-btn:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+    .upload-label{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border-radius:6px;border:1px solid var(--border-2);background:#fff;color:var(--ink);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .upload-label:hover{background:var(--surface-2);border-color:var(--ink)}
+    .stepper{display:inline-flex;align-items:center;border:1px solid var(--border-2);border-radius:6px;overflow:hidden;background:#fff}
+    .step-btn{width:26px;height:26px;border:none;background:var(--surface-2);font-weight:700;font-size:14px;color:var(--ink)}
+    .step-btn.dec:hover:not(:disabled){background:var(--red-s);color:var(--red)}.step-btn.inc:hover:not(:disabled){background:var(--green-s);color:var(--green)}
+    .step-btn+.step-btn{border-left:1px solid var(--border-2)}
+
+    .input,.select,.textarea{width:100%;padding:8px 11px;border:1px solid var(--border-2);border-radius:7px;background:#fff;font-size:13px;color:var(--ink);outline:none}
+    .input:focus,.select:focus,.textarea:focus{border-color:var(--primary)}
+    .lbl{display:block;font-size:11px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+    .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600}
+    .b-gray{background:#f4f4f5;color:#3f3f46;border:1px solid var(--border)}.b-blue{background:var(--blue-s);color:var(--blue);border:1px solid #bfdbfe}
+    .b-green{background:var(--green-s);color:var(--green);border:1px solid #bbf7d0}.b-red{background:var(--red-s);color:var(--red);border:1px solid #fecaca}
+
+    .item-cell{display:flex;align-items:center;gap:10px}
+    .item-thumb{width:38px;height:38px;border-radius:7px;object-fit:cover;border:1px solid var(--border);background:var(--surface-2);flex-shrink:0}
+    .item-thumb-sm{width:30px;height:30px;border-radius:6px;object-fit:cover;border:1px solid var(--border);flex-shrink:0}
+    .item-thumb-ph{width:38px;height:38px;border-radius:7px;border:1px solid var(--border);background:#f4f4f5;color:var(--ink-2);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+    .topbar{background:#fff;border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+    .brand-cluster{display:flex;align-items:center;gap:11px}
+    .nav-shell{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;position:sticky;top:0;z-index:30}
+    .nav-bar{max-width:1280px;margin:0 auto;display:flex;gap:4px;overflow-x:auto}
+    .nav-tab{padding:11px 14px;border:none;border-bottom:2px solid transparent;background:transparent;font-weight:500;font-size:13px;color:var(--ink-2);white-space:nowrap}
+    .nav-tab.active{color:var(--ink);border-bottom-color:var(--primary);font-weight:600}
+
+    .container{max-width:1280px;margin:0 auto;padding:20px 20px 44px}
+    .card{background:#fff;border:1px solid var(--border);border-radius:var(--r);margin-bottom:16px;overflow:hidden}
+    .card-hdr{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:var(--surface-2)}
+    .card-hdr h3{font-size:14px;font-weight:600}.card-body{padding:16px 18px}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+    .kpi{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+    .kpi-lbl{font-size:11.5px;font-weight:500;color:var(--ink-2)}.kpi-val{font-size:22px;font-weight:700;margin-top:4px}
+
+    .filter-strip{display:grid;grid-template-columns:1fr;gap:12px;align-items:end}
+    @media(min-width:720px){.filter-strip{grid-template-columns:220px 1fr auto}}
+    .filter-strip-4{display:grid;grid-template-columns:1fr;gap:10px;align-items:end}
+    @media(min-width:820px){.filter-strip-4{grid-template-columns:200px 200px 1fr auto}}
+
+    .tbl-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:540px}
+    th,td{padding:10px 14px;border-bottom:1px solid var(--border);text-align:left}
+    th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2);background:var(--surface-2);font-weight:600}
+    tbody tr:hover{background:#fafafa}tbody tr:last-child td{border-bottom:none}tbody tr.row-modified{background:var(--amber-s)}
+    .tr-r{text-align:right}.tr-c{text-align:center}
+    .grid-2{display:grid;grid-template-columns:1fr;gap:16px}@media(min-width:900px){.grid-2{grid-template-columns:1fr 1fr}}
+    .pill-bar{display:flex;gap:6px;flex-wrap:wrap}
+    .pill{padding:6px 12px;border-radius:7px;border:1px solid var(--border-2);background:#fff;color:var(--ink-2);font-size:12px;font-weight:500}
+    .pill.active{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}
+
+    .modal-overlay{position:fixed;inset:0;z-index:1000;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal-overlay.top-layer{z-index:1100}
+    .modal-box{width:100%;max-width:520px;max-height:90vh;background:#fff;border-radius:12px;border:1px solid var(--border);box-shadow:0 20px 45px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden}
+    .modal-box.modal-md{max-width:700px}.modal-box.modal-lg{max-width:940px}.modal-box.modal-xl{max-width:1080px}
+    .modal-hdr{padding:14px 18px;border-bottom:1px solid var(--border);background:var(--surface-2);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0}
+    .modal-hdr h3{font-size:15px;font-weight:600}.modal-hdr p{font-size:11.5px;color:var(--ink-2);margin-top:2px}
+    .modal-close{background:transparent;border:none;color:var(--ink-2);font-size:20px;width:28px;height:28px;border-radius:6px}
+    .modal-body{padding:16px 18px;overflow-y:auto;flex:1}
+    .modal-ftr{padding:12px 18px;border-top:1px solid var(--border);background:var(--surface-2);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0}
+    .seg-bar{display:inline-flex;background:var(--bg);padding:3px;border-radius:8px;border:1px solid var(--border);gap:3px;margin-bottom:12px}
+    .seg-bar.full{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+    .seg-btn{padding:7px 12px;border:none;border-radius:6px;background:transparent;font-size:12px;font-weight:600;color:var(--ink-2)}
+    .seg-btn.active{background:var(--primary);color:#fff}.seg-btn.active-green{background:var(--green);color:#fff}.seg-btn.active-red{background:var(--red);color:#fff}
+    .preview-strip{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:14px}
+    .preview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;text-align:center}
+    .preview-cell{background:#fff;border:1px solid var(--border);border-radius:6px;padding:8px}
+    .bill-meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;padding:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;margin-bottom:14px}
+    .bill-summary{margin-top:14px;padding:12px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:5px;max-width:280px;margin-left:auto}
+    .bill-summary-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2)}
+    .bill-summary-row.total{border-top:1px solid var(--border-2);padding-top:7px;margin-top:3px;font-size:14.5px;font-weight:700;color:var(--ink)}
+    .warn-banner{margin-top:12px;padding:9px 12px;border-radius:8px;background:var(--red-s);border:1px solid #fecaca;color:var(--red);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    #toast{position:fixed;bottom:18px;right:18px;z-index:2000;display:flex;flex-direction:column;gap:8px}
+    .toast-msg{background:var(--primary);color:#fff;padding:10px 15px;border-radius:8px;font-size:12.5px;font-weight:500;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+    .toast-err{background:var(--red)}
+  </style>
+</head>
+<body>
+
+  <!-- AUTH -->
+  <div id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="monogram">VE</div>
+        <div><h1 style="font-size:18px;font-weight:700;">VARA ELECTRONICS</h1><p style="font-size:12px;color:var(--ink-2);">Owner Portal</p></div>
+      </div>
+      <div class="auth-tabs">
+        <button id="tab-auth-login" type="button" class="auth-tab active">Sign In</button>
+        <button id="tab-auth-register" type="button" class="auth-tab">New Owner</button>
+      </div>
+      <div id="auth-err" class="err-box hidden"></div>
+      <form id="form-login">
+        <input id="login-user" class="auth-input" type="text" placeholder="Username" autocomplete="username" required />
+        <div class="pw-wrap"><input id="login-pass" class="auth-input" type="password" placeholder="Password" autocomplete="current-password" required /><button id="btn-toggle-pw" type="button" class="pw-toggle">Show</button></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Sign In</button>
+      </form>
+      <form id="form-register" class="hidden">
+        <input id="reg-shop" class="auth-input" type="text" placeholder="Shop / Business Name" required />
+        <input id="reg-user" class="auth-input" type="text" placeholder="Owner Username" required />
+        <input id="reg-pass" class="auth-input" type="password" placeholder="Password (min 4 chars)" required />
+        <input id="reg-pass2" class="auth-input" type="password" placeholder="Confirm Password" required />
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN PORTAL -->
+  <div id="app-root" class="hidden">
+    <header class="topbar">
+      <div class="brand-cluster">
+        <div id="hdr-monogram" class="monogram" style="width:32px;height:32px;font-size:12px;">VE</div>
+        <strong id="hdr-shop" style="font-size:15px;font-weight:700;">VARA ELECTRONICS</strong>
+        <span id="hdr-owner-user" class="badge b-gray mono">owner</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="btn-refresh" class="btn btn-outline btn-xs" type="button">Refresh</button>
+        <button id="btn-logout" class="btn btn-red btn-xs" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="nav-shell">
+      <nav class="nav-bar" id="nav-bar">
+        <button class="nav-tab active" data-tab="shops">Shop Revenue</button>
+        <button class="nav-tab" data-tab="bills">Customer Bills</button>
+        <button class="nav-tab" data-tab="logins">Workers &amp; Shifts</button>
+        <button class="nav-tab" data-tab="inventory">Branch Items &amp; Stock</button>
+        <button class="nav-tab" data-tab="staff">Branches &amp; Staff</button>
+        <button class="nav-tab" data-tab="settings">Shop &amp; GST Settings</button>
+      </nav>
+    </div>
+
+    <main class="container">
+      <!-- TAB 1: SHOP REVENUE -->
+      <section id="tab-shops">
+        <div class="card">
+          <div class="card-body" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+            <div class="pill-bar" id="date-presets">
+              <button type="button" class="pill active" data-range="ALL">All Time</button>
+              <button type="button" class="pill" data-range="TODAY">Today</button>
+              <button type="button" class="pill" data-range="YESTERDAY">Yesterday</button>
+              <button type="button" class="pill" data-range="7D">Last 7 Days</button>
+              <button type="button" class="pill" data-range="30D">Last 30 Days</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <input id="date-from" type="date" class="input mono" style="width:auto;" />
+              <span style="color:var(--ink-2);font-size:12px;">to</span>
+              <input id="date-to" type="date" class="input mono" style="width:auto;" />
+            </div>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">Total Chain Revenue</div><div id="kpi-rev" class="kpi-val mono">₹0.00</div></div>
+          <div class="kpi"><div class="kpi-lbl">Total Bills</div><div id="kpi-bills" class="kpi-val mono">0</div></div>
+          <div class="kpi"><div class="kpi-lbl">Units Sold</div><div id="kpi-sold" class="kpi-val mono">0</div></div>
+          <div class="kpi"><div class="kpi-lbl">Active Branches</div><div id="kpi-shops" class="kpi-val mono">0</div></div>
+        </div>
+        <div id="per-shop-tables-container"></div>
+      </section>
+
+      <!-- TAB 2: CUSTOMER BILLS (WORKER -> CUSTOMER -> CLICK ITEM COUNT FOR DETAILS) -->
+      <section id="tab-bills" class="hidden">
+        <div class="card">
+          <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+              <div class="pill-bar" id="bills-presets">
+                <button type="button" class="pill active" data-brange="ALL">All Time</button>
+                <button type="button" class="pill" data-brange="TODAY">Today</button>
+                <button type="button" class="pill" data-brange="YESTERDAY">Yesterday</button>
+                <button type="button" class="pill" data-brange="7D">Last 7 Days</button>
+                <button type="button" class="pill" data-brange="30D">Last 30 Days</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <input id="bills-from" type="date" class="input mono" style="width:auto;" />
+                <span style="color:var(--ink-2);font-size:12px;">to</span>
+                <input id="bills-to" type="date" class="input mono" style="width:auto;" />
+              </div>
+            </div>
+            <div class="filter-strip-4">
+              <div><label class="lbl" for="bills-branch">Branch</label><select id="bills-branch" class="select"></select></div>
+              <div><label class="lbl" for="bills-worker">Worker</label><select id="bills-worker" class="select"></select></div>
+              <div><label class="lbl" for="bills-search">Search Bill / Customer / Phone</label><input id="bills-search" type="text" class="input" placeholder="Invoice no, customer name, or mobile..." /></div>
+              <div><button id="btn-bills-clear" type="button" class="btn btn-outline">Reset</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">Matching Bills</div><div id="bkpi-bills" class="kpi-val mono">0</div></div>
+          <div class="kpi"><div class="kpi-lbl">Total Items Sold</div><div id="bkpi-items" class="kpi-val mono" style="color:var(--amber);">0</div></div>
+          <div class="kpi"><div class="kpi-lbl">Total Revenue</div><div id="bkpi-rev" class="kpi-val mono" style="color:var(--green);">₹0.00</div></div>
+          <div class="kpi"><div class="kpi-lbl">UPI / Cash / Card</div><div id="bkpi-split" class="mono" style="font-size:11.5px;margin-top:6px;line-height:1.5;color:var(--ink-2);">UPI ₹0 | Cash ₹0 | Card ₹0</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3>Worker-to-Customer Bills</h3>
+              <div style="font-size:11.5px;color:var(--ink-2);">Click the number under <strong>Items Sold</strong> (e.g. 5) to view all items sold in that bill with details</div>
+            </div>
+            <span id="bills-count-badge" class="badge b-gray mono">0 bills</span>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Bill No</th>
+                  <th>Worker</th>
+                  <th>Branch</th>
+                  <th>Customer &amp; Mobile</th>
+                  <th class="tr-c">Items Sold</th>
+                  <th>Mode</th>
+                  <th class="tr-r">Total (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="customer-bills-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: WORKERS & SHIFTS -->
+      <section id="tab-logins" class="hidden">
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3>Find Workers by Branch &amp; Name</h3>
+              <div style="font-size:11.5px;color:var(--ink-2);">Click any worker name or their <strong>Items Sold</strong> number to view their bills &amp; items sold to customers</div>
+            </div>
+            <span id="wk-filter-count" class="badge b-gray mono">0 workers</span>
+          </div>
+          <div class="card-body">
+            <div class="filter-strip">
+              <div><label class="lbl" for="wk-filter-branch">Shop Branch</label><select id="wk-filter-branch" class="select"></select></div>
+              <div><label class="lbl" for="wk-filter-search">Search Worker Name</label><input id="wk-filter-search" type="text" class="input" placeholder="Worker name or username..." /></div>
+              <div><button id="btn-wk-filter-clear" type="button" class="btn btn-outline">Reset</button></div>
+            </div>
+          </div>
+          <div class="tbl-wrap" style="border-top:1px solid var(--border);">
+            <table><thead><tr><th>Worker Name</th><th>Username</th><th>Branch</th><th class="tr-c">Bills</th><th class="tr-c">Items Sold</th><th class="tr-r">Total Sales (₹)</th><th>Last Login</th><th>Status</th></tr></thead><tbody id="filtered-workers-tbody"></tbody></table>
+          </div>
+        </div>
+        <div class="card"><div class="card-hdr"><h3>Daily Shift Hours</h3></div><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Worker Name</th><th>Branch</th><th class="tr-c">Sessions</th><th class="tr-r">Total Shift Hours</th></tr></thead><tbody id="daily-shift-tbody"></tbody></table></div></div>
+        <div class="card"><div class="card-hdr"><h3>Login &amp; Logout History</h3></div><div class="tbl-wrap"><table><thead><tr><th>Worker Name</th><th>Branch</th><th>Date</th><th>Login Time</th><th>Logout Time</th><th class="tr-r">Duration</th></tr></thead><tbody id="worker-logs-tbody"></tbody></table></div></div>
+      </section>
+
+      <!-- TAB 4: BRANCH ITEMS & STOCK -->
+      <section id="tab-inventory" class="hidden">
+        <div class="card">
+          <div class="card-body" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+            <div><strong style="font-size:14px;">Select Branch</strong><div style="font-size:12px;color:var(--ink-2);">Each branch maintains its own separate items, photos, and stock.</div></div>
+            <select id="inv-branch-sel" class="select" style="width:auto;min-width:240px;font-weight:600;"></select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <h3>Add Item to <span id="inv-add-branch-label" style="color:var(--blue);">Branch</span></h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-open-bulk-add" type="button" class="btn btn-outline btn-xs">+ Bulk Add</button>
+              <button id="btn-open-bulk-update" type="button" class="btn btn-outline btn-xs">Bulk Update</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <form id="form-add-item" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end;">
+              <div><label class="lbl">Item Name *</label><input id="new-itm-name" class="input" placeholder="e.g. 9W LED Bulb" required /></div>
+              <div><label class="lbl">SKU</label><input id="new-itm-sku" class="input mono" placeholder="VE-09" /></div>
+              <div><label class="lbl">Category</label><input id="new-itm-cat" class="input" value="Lighting" /></div>
+              <div><label class="lbl">Price (₹) *</label><input id="new-itm-price" class="input mono" type="number" min="0" step="0.01" placeholder="120" required /></div>
+              <div><label class="lbl">Initial Stock</label><input id="new-itm-stock" class="input mono" type="number" min="0" step="1" value="10" /></div>
+              <div>
+                <label class="lbl">Photo from Device</label>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <img id="new-itm-preview" class="item-thumb-sm hidden" alt="" />
+                  <label class="upload-label" style="flex:1;padding:7px 10px;">Choose Photo<input id="new-itm-img-file" type="file" accept="image/*" class="hidden" /></label>
+                </div>
+              </div>
+              <div><label class="lbl">Or Image URL</label><input id="new-itm-img-url" class="input" placeholder="Paste image URL..." /></div>
+              <div><button class="btn btn-primary" style="width:100%;" type="submit">+ Add Item</button></div>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><h3>Items in <span id="inv-list-branch-label" style="color:var(--blue);">Branch</span></h3><input id="inv-search" class="input" style="width:220px;padding:6px 10px;" placeholder="Filter items..." /></div>
+            <span id="inv-branch-count" class="badge b-gray mono">0 items</span>
+          </div>
+          <div class="tbl-wrap"><table><thead><tr><th>Item</th><th>Price (₹)</th><th class="tr-c">Shipped</th><th class="tr-c">Sold</th><th class="tr-c">Avail</th><th>Stock Control</th><th class="tr-r">Actions</th></tr></thead><tbody id="inv-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: BRANCHES & STAFF -->
+      <section id="tab-staff" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h3>Shop Branches &amp; Direct SMS Gateway</h3></div>
+            <div class="card-body">
+              <form id="form-add-branch" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+                <input id="br-name" class="input" placeholder="Branch Name (e.g. Madhapur Branch)" required />
+                <input id="br-addr" class="input" placeholder="Address" required />
+                <input id="br-phone" class="input mono" placeholder="Branch Mobile Number (SMS Sender)" required />
+                <input id="br-sms-url" class="input mono" placeholder="Direct SMS Gateway URL (e.g. https://...)" />
+                <input id="br-sms-key" class="input mono" placeholder="SMS Gateway Token / API Key (Optional)" />
+                <button class="btn btn-primary" type="submit">+ Add Branch</button>
+              </form>
+              <div id="branch-list"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><h3>Branch Workers</h3></div>
+            <div class="card-body">
+              <form id="form-add-worker" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+                <input id="wk-name" class="input" placeholder="Worker Name" required />
+                <select id="wk-branch" class="select" required></select>
+                <input id="wk-user" class="input mono" placeholder="Username" required />
+                <input id="wk-pass" class="input mono" placeholder="Password" required />
+                <button class="btn btn-primary" style="grid-column:span 2;" type="submit">+ Add Worker</button>
+              </form>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;margin-bottom:12px;">
+                <select id="staff-wk-branch" class="select" style="padding:6px 10px;"></select>
+                <input id="staff-wk-search" class="input" style="padding:6px 10px;" placeholder="Search worker..." />
+              </div>
+              <div id="worker-manage-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SETTINGS -->
+      <section id="tab-settings" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h3>Shop Receipt &amp; GST</h3></div>
+            <div class="card-body">
+              <form id="form-settings" style="display:flex;flex-direction:column;gap:10px;">
+                <div><label class="lbl">Shop Name (Auto-updates Worker POS &amp; Bill Prefix)</label><input id="set-name" class="input" required /><div id="set-prefix-preview" style="font-size:11.5px;color:var(--ink-2);margin-top:4px;">Bill shortcut preview: <strong class="mono">VE-1001</strong></div></div>
+                <div><label class="lbl">Address</label><input id="set-addr" class="input" required /></div>
+                <div><label class="lbl">Phone</label><input id="set-phone" class="input" required /></div>
+                <div><label class="lbl">GSTIN</label><input id="set-gstin" class="input mono" /></div>
+                <div><label class="lbl">GST Rate (%)</label><select id="set-gst" class="select mono"><option value="0">0% GST</option><option value="5">5% GST</option><option value="12">12% GST</option><option value="18">18% GST</option><option value="28">28% GST</option></select></div>
+                <button class="btn btn-primary" type="submit">Save &amp; Sync Settings</button>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><h3>Owner Login Credentials</h3></div>
+            <div class="card-body">
+              <form id="form-owner-creds" style="display:flex;flex-direction:column;gap:10px;">
+                <div><label class="lbl">Username</label><input id="own-new-user" class="input mono" required /></div>
+                <div><label class="lbl">New Password</label><input id="own-new-pass" class="input" type="password" placeholder="Min 4 chars" required /></div>
+                <div><label class="lbl">Confirm Password</label><input id="own-new-pass2" class="input" type="password" required /></div>
+                <button class="btn btn-primary" type="submit">Update Credentials</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: WORKER BILLS (CLICK ITEM COUNT TO SEE ITEMS SOLD TO CUSTOMER) -->
+  <div id="modal-worker-sales" class="modal-overlay hidden">
+    <div class="modal-box modal-lg">
+      <div class="modal-hdr">
+        <div><h3 id="ws-title">Worker Customer Bills</h3><p id="ws-subtitle">Click the number under Items Sold on any bill to see all items sold to that customer</p></div>
+        <button type="button" class="modal-close" data-close="modal-worker-sales">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+          <div class="pill-bar" id="ws-presets">
+            <button type="button" class="pill" data-wsrange="TODAY">Today</button>
+            <button type="button" class="pill" data-wsrange="YESTERDAY">Yesterday</button>
+            <button type="button" class="pill" data-wsrange="7D">Last 7 Days</button>
+            <button type="button" class="pill" data-wsrange="30D">Last 30 Days</button>
+            <button type="button" class="pill active" data-wsrange="ALL">All Time</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <input id="ws-from" type="date" class="input mono" style="width:auto;padding:5px 8px;font-size:12px;" />
+            <span style="color:var(--ink-2);font-size:12px;">to</span>
+            <input id="ws-to" type="date" class="input mono" style="width:auto;padding:5px 8px;font-size:12px;" />
+          </div>
+        </div>
+        <div class="kpi-grid" style="margin-bottom:14px;">
+          <div class="kpi"><div class="kpi-lbl">Bills Made</div><div id="ws-bills" class="kpi-val mono">0</div></div>
+          <div class="kpi"><div class="kpi-lbl">Total Items Sold</div><div id="ws-units" class="kpi-val mono" style="color:var(--amber);">0</div></div>
+          <div class="kpi"><div class="kpi-lbl">Total Revenue</div><div id="ws-rev" class="kpi-val mono" style="color:var(--green);">₹0.00</div></div>
+          <div class="kpi"><div class="kpi-lbl">UPI / Cash / Card</div><div id="ws-pay-split" class="mono" style="font-size:11.5px;margin-top:6px;line-height:1.5;color:var(--ink-2);">UPI ₹0 | Cash ₹0 | Card ₹0</div></div>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-hdr">
+            <h3>Bills Sold to Customers (Click item count for details)</h3>
+            <span id="ws-entries-count" class="badge b-gray mono">0 bills</span>
+          </div>
+          <div class="tbl-wrap">
+            <table style="min-width:620px;">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Bill No</th>
+                  <th>Customer &amp; Mobile</th>
+                  <th class="tr-c">Items Sold</th>
+                  <th>Mode</th>
+                  <th class="tr-r">Total (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="ws-entries-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-ftr"><span style="font-size:12px;color:var(--ink-2);">Click any number in the Items Sold column to inspect the exact items in that bill.</span><button type="button" class="btn btn-primary" data-close="modal-worker-sales">Close</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: BILL ITEMS DETAIL (OPENS WHEN CLICKING THE ITEM COUNT e.g. 5) -->
+  <div id="modal-bill-details" class="modal-overlay top-layer hidden">
+    <div class="modal-box modal-md">
+      <div class="modal-hdr">
+        <div>
+          <h3 id="bd-title">Bill Details</h3>
+          <p id="bd-subtitle">Items sold by worker to customer</p>
+        </div>
+        <button type="button" class="modal-close" data-close="modal-bill-details">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="bill-meta-grid">
+          <div><div class="lbl" style="margin-bottom:2px;">Sold By (Worker)</div><strong id="bd-worker">-</strong><div id="bd-branch" style="font-size:11.5px;color:var(--ink-2);">-</div></div>
+          <div><div class="lbl" style="margin-bottom:2px;">Sold To (Customer)</div><strong id="bd-customer">-</strong><div id="bd-phone" class="mono" style="font-size:11.5px;color:var(--ink-2);">-</div></div>
+          <div><div class="lbl" style="margin-bottom:2px;">Date &amp; Time</div><strong id="bd-date" class="mono">-</strong><div id="bd-time" class="mono" style="font-size:11.5px;color:var(--ink-2);">-</div></div>
+          <div><div class="lbl" style="margin-bottom:2px;">Payment &amp; Count</div><div id="bd-mode">-</div><div id="bd-count" class="mono" style="font-size:11.5px;color:var(--ink-2);margin-top:2px;">-</div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="tbl-wrap">
+            <table style="min-width:460px;">
+              <thead>
+                <tr>
+                  <th>Item Details</th>
+                  <th class="tr-c">Qty</th>
+                  <th class="tr-r">Unit Rate (₹)</th>
+                  <th class="tr-r">Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="bd-items-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bill-summary mono">
+          <div class="bill-summary-row"><span>Subtotal</span><span id="bd-sub">₹0.00</span></div>
+          <div id="bd-gst-row" class="bill-summary-row"><span id="bd-gst-lbl">GST (18%)</span><span id="bd-gst">₹0.00</span></div>
+          <div class="bill-summary-row total"><span>Grand Total</span><span id="bd-grand">₹0.00</span></div>
+        </div>
+      </div>
+      <div class="modal-ftr">
+        <span style="font-size:12px;color:var(--ink-2);">Exact itemized record from this printed bill.</span>
+        <button type="button" class="btn btn-primary" data-close="modal-bill-details">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADJUST STOCK -->
+  <div id="modal-adjust-stock" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-hdr"><div><h3>Adjust Stock</h3><p>Increase, decrease, or set exact stock</p></div><button type="button" class="modal-close" data-close="modal-adjust-stock">&times;</button></div>
+      <div class="modal-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+          <div><label class="lbl">Branch</label><select id="adj-branch-sel" class="select"></select></div>
+          <div><label class="lbl">Item</label><select id="adj-item-sel" class="select"></select></div>
+        </div>
+        <div class="seg-bar full">
+          <button id="adj-mode-inc" type="button" class="seg-btn active-green">+ Increase</button>
+          <button id="adj-mode-dec" type="button" class="seg-btn">&minus; Decrease</button>
+          <button id="adj-mode-exact" type="button" class="seg-btn">Set Exact</button>
+        </div>
+        <div id="adj-delta-wrap">
+          <label class="lbl">Quantity to <span id="adj-verb-label">Add</span></label>
+          <input id="adj-qty-inp" type="number" min="1" max="999999" step="1" value="10" class="input mono" style="font-size:16px;font-weight:700;text-align:center;" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-outline btn-xs mono" data-adj-preset="5">5</button>
+            <button type="button" class="btn btn-outline btn-xs mono" data-adj-preset="10">10</button>
+            <button type="button" class="btn btn-outline btn-xs mono" data-adj-preset="25">25</button>
+            <button type="button" class="btn btn-outline btn-xs mono" data-adj-preset="50">50</button>
+            <button type="button" class="btn btn-outline btn-xs mono" data-adj-preset="100">100</button>
+          </div>
+        </div>
+        <div id="adj-exact-wrap" class="hidden">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div><label class="lbl">Exact Shipped</label><input id="adj-exact-ship" type="number" min="0" max="999999" class="input mono" style="text-align:center;font-weight:700;" /></div>
+            <div><label class="lbl">Exact Available</label><input id="adj-exact-avail" type="number" min="0" max="999999" class="input mono" style="text-align:center;font-weight:700;" /></div>
+          </div>
+        </div>
+        <div id="adj-warn" class="warn-banner hidden"><span id="adj-warn-msg"></span><button id="btn-adj-max" type="button" class="btn btn-red btn-xs">Set Max</button></div>
+        <div class="preview-strip">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:11px;font-weight:600;color:var(--ink-2);">STOCK PREVIEW</span><span id="adj-delta-badge" class="badge b-green mono">+10 units</span></div>
+          <div class="preview-grid mono">
+            <div class="preview-cell"><div style="font-size:10px;color:var(--ink-2);">SHIPPED</div><div id="adj-prev-ship" style="font-weight:700;margin-top:2px;">0 → 0</div></div>
+            <div class="preview-cell"><div style="font-size:10px;color:var(--ink-2);">SOLD</div><div id="adj-prev-sold" style="font-weight:700;color:var(--amber);margin-top:2px;">0</div></div>
+            <div class="preview-cell"><div style="font-size:10px;color:var(--ink-2);">AVAILABLE</div><div id="adj-prev-avail" style="font-weight:700;color:var(--green);margin-top:2px;">0 → 0</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-ftr"><button type="button" class="btn btn-outline" data-close="modal-adjust-stock">Cancel</button><button id="btn-apply-adj" type="button" class="btn btn-primary">Save Stock</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT BRANCH -->
+  <div id="modal-edit-branch" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-hdr"><div><h3>Edit Branch &amp; Direct SMS</h3><p>Branch mobile number and SMS gateway sync to Worker POS</p></div><button type="button" class="modal-close" data-close="modal-edit-branch">&times;</button></div>
+      <div class="modal-body">
+        <input id="ebr-id" type="hidden" />
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div><label class="lbl">Branch Name</label><input id="ebr-name" class="input" required /></div>
+          <div><label class="lbl">Address</label><input id="ebr-addr" class="input" required /></div>
+          <div><label class="lbl">Branch Mobile Number (SMS Sender)</label><input id="ebr-phone" class="input mono" required /></div>
+          <div><label class="lbl">Direct SMS Gateway URL (Traccar SMS / Webhook)</label><input id="ebr-sms-url" class="input mono" placeholder="https://your-branch-sms-gateway-url" /></div>
+          <div><label class="lbl">SMS Gateway Token / API Key (Optional)</label><input id="ebr-sms-key" class="input mono" placeholder="Authorization token or API key" /></div>
+          <div><label class="lbl">Status</label><select id="ebr-active" class="select"><option value="true">Active</option><option value="false">Inactive</option></select></div>
+        </div>
+      </div>
+      <div class="modal-ftr"><button type="button" class="btn btn-outline" data-close="modal-edit-branch">Cancel</button><button id="btn-save-edit-branch" type="button" class="btn btn-primary">Save Branch</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT ITEM -->
+  <div id="modal-edit-item" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-hdr"><div><h3>Edit Item &amp; Photo</h3><p>Update item details and photo</p></div><button type="button" class="modal-close" data-close="modal-edit-item">&times;</button></div>
+      <div class="modal-body">
+        <input id="eitm-id" type="hidden" />
+        <div style="display:flex;flex-direction:column;gap:11px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img id="eitm-preview" class="item-thumb hidden" style="width:54px;height:54px;" alt="Item" />
+            <div id="eitm-preview-ph" class="item-thumb-ph" style="width:54px;height:54px;">IMG</div>
+            <div style="flex:1;"><label class="lbl">Upload Photo from Device</label><label class="upload-label" style="padding:7px 12px;">Choose Photo<input id="eitm-img-file" type="file" accept="image/*" class="hidden" /></label></div>
+          </div>
+          <div><label class="lbl">Or Image URL</label><input id="eitm-img-url" class="input" placeholder="https://..." /></div>
+          <div><label class="lbl">Item Name</label><input id="eitm-name" class="input" required /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label class="lbl">SKU</label><input id="eitm-sku" class="input mono" /></div><div><label class="lbl">Category</label><input id="eitm-cat" class="input" required /></div></div>
+          <div><label class="lbl">Unit Price (₹)</label><input id="eitm-price" class="input mono" type="number" min="0" step="0.01" required /></div>
+        </div>
+      </div>
+      <div class="modal-ftr"><button type="button" class="btn btn-outline" data-close="modal-edit-item">Cancel</button><button id="btn-save-edit-item" type="button" class="btn btn-primary">Save Item</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: BULK ADD -->
+  <div id="modal-bulk-add" class="modal-overlay hidden">
+    <div class="modal-box modal-xl">
+      <div class="modal-hdr"><div><h3>Bulk Add Items</h3><p>Add multiple items and upload photos from your device</p></div><button type="button" class="modal-close" data-close="modal-bulk-add">&times;</button></div>
+      <div class="modal-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div class="seg-bar" style="margin-bottom:0;"><button id="badd-tab-grid" type="button" class="seg-btn active">Table</button><button id="badd-tab-paste" type="button" class="seg-btn">Paste CSV / Excel</button></div>
+          <div style="display:flex;align-items:center;gap:8px;"><span class="lbl" style="margin:0;">Branch:</span><select id="badd-branch-sel" class="select" style="width:auto;min-width:190px;font-weight:600;"></select></div>
+        </div>
+        <div id="badd-panel-grid">
+          <div class="tbl-wrap" style="border:1px solid var(--border);border-radius:8px;"><table><thead><tr><th style="width:23%;">Item Name *</th><th style="width:11%;">SKU</th><th style="width:12%;">Category</th><th style="width:11%;">Price (₹) *</th><th style="width:9%;">Stock</th><th style="width:30%;">Photo (Device Upload or URL)</th><th style="width:4%;"></th></tr></thead><tbody id="badd-tbody"></tbody></table></div>
+          <div style="margin-top:10px;display:flex;gap:8px;"><button id="btn-badd-row" type="button" class="btn btn-outline btn-xs">+ Add Row</button><button id="btn-badd-5rows" type="button" class="btn btn-outline btn-xs">+ Add 5 Rows</button></div>
+        </div>
+        <div id="badd-panel-paste" class="hidden">
+          <p style="font-size:12px;color:var(--ink-2);margin-bottom:8px;">One item per line: <code class="mono">Item Name, SKU, Category, Price, InitialStock, ImageURL</code></p>
+          <textarea id="badd-paste-text" class="textarea mono" rows="9" placeholder="12W LED Batten, VE-BAT-12, Lighting, 260, 40, https://..."></textarea>
+        </div>
+      </div>
+      <div class="modal-ftr"><span style="font-size:12px;color:var(--ink-2);">Blank rows ignored.</span><div style="display:flex;gap:8px;"><button type="button" class="btn btn-outline" data-close="modal-bulk-add">Cancel</button><button id="btn-submit-bulk-add" type="button" class="btn btn-primary">Add Items</button></div></div>
+    </div>
+  </div>
+
+  <!-- MODAL: BULK UPDATE -->
+  <div id="modal-bulk-update" class="modal-overlay hidden">
+    <div class="modal-box modal-xl">
+      <div class="modal-hdr"><div><h3>Bulk Update Branch Items</h3><p>Edit prices, stock, and details</p></div><button type="button" class="modal-close" data-close="modal-bulk-update">&times;</button></div>
+      <div class="modal-body" style="padding:0;">
+        <div style="padding:12px 16px;background:var(--surface-2);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:8px;"><span class="lbl" style="margin:0;">Branch:</span><select id="bupd-branch-sel" class="select" style="width:auto;min-width:185px;font-weight:600;"></select></div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <input id="bupd-mass-val" type="number" step="any" value="10" class="input mono" style="width:76px;padding:5px 8px;text-align:center;" />
+            <button id="btn-mass-stock-plus" type="button" class="btn btn-green btn-xs">Stock +Qty</button>
+            <button id="btn-mass-stock-minus" type="button" class="btn btn-red btn-xs">Stock &minus;Qty</button>
+            <button id="btn-mass-price-pct" type="button" class="btn btn-outline btn-xs">Price +%</button>
+            <button id="btn-mass-price-flat" type="button" class="btn btn-outline btn-xs">Price +₹</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th style="width:36px;"><input id="bupd-select-all" type="checkbox" /></th><th>Item Name</th><th style="width:110px;">SKU</th><th style="width:115px;">Category</th><th style="width:100px;">Price (₹)</th><th style="width:100px;">Shipped</th><th class="tr-c" style="width:60px;">Sold</th><th class="tr-c" style="width:70px;">Avail</th></tr></thead><tbody id="bupd-tbody"></tbody></table></div>
+      </div>
+      <div class="modal-ftr"><span id="bupd-mod-badge" class="badge b-gray mono">0 modified</span><div style="display:flex;gap:8px;"><button type="button" class="btn btn-outline" data-close="modal-bulk-update">Cancel</button><button id="btn-save-bulk-update" type="button" class="btn btn-primary" disabled>Save Changes</button></div></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const SUPABASE_URL = 'https://eqinsjkmxkpynmbpczpb.supabase.co';
+      const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVxaW5zamtteGtweW5tYnBjenBiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NTczMDYsImV4cCI6MjExMTMzMzMwNn0.fwrTxBnQssnux0eFUQ4-fSuQGnks_UZCND92e9nlkIU';
+      const SESSION_KEY = 'vara_owner_id_session';
+
+      const byId = (id) => document.getElementById(id);
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const fmtINR = (v) => '₹' + (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const toYMD = (dt) => { const d = new Date(dt); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      const fmtDuration = (ms) => { if (!ms || ms < 0) return '0m'; const m = Math.floor(ms / 60000), h = Math.floor(m / 60); return h > 0 ? `${h}h ${m % 60}m` : `${m}m`; };
+      const openModal = (id) => byId(id).classList.remove('hidden');
+      const closeModal = (id) => byId(id).classList.add('hidden');
+      function toast(msg, err) { const el = document.createElement('div'); el.className = 'toast-msg ' + (err ? 'toast-err' : ''); el.textContent = msg; byId('toast').appendChild(el); setTimeout(() => el.remove(), 2800); }
+
+      function getShopShortcut(name) {
+        const w = String(name || 'VE').trim().toUpperCase().replace(/[^A-Z0-9\s]/g, '').split(/\s+/).filter(Boolean);
+        return !w.length ? 'VE' : (w.length === 1 ? w[0].slice(0, 3) : w.map((x) => x[0]).join('').slice(0, 4));
+      }
+      function renderThumb(url, name) {
+        if (url && url.trim()) return `<img src="${esc(url)}" alt="" class="item-thumb" onerror="this.style.display='none'" />`;
+        return `<div class="item-thumb-ph">${esc((name || 'IT').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase())}</div>`;
+      }
+      function compressImageFile(file) {
+        return new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const sc = Math.min(1, 180 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+              c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+              c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+              res(c.toDataURL('image/jpeg', 0.72));
+            };
+            img.onerror = rej; img.src = r.result;
+          };
+          r.onerror = rej; r.readAsDataURL(file);
+        });
+      }
+
+      async function sb(path, method = 'GET', body = null, extraHeaders = {}) {
+        const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${path}`, {
+          method, headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', ...extraHeaders },
+          body: body ? JSON.stringify(body) : null
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const txt = await res.text();
+        return txt ? JSON.parse(txt) : null;
+      }
+
+      const state = {
+        ownerId: sessionStorage.getItem(SESSION_KEY) || null,
+        owner: null, branches: [], workers: [], loginLogs: [], items: [], stock: [], sales: [], saleItems: [],
+        dateFrom: '', dateTo: '',
+        billsRange: 'ALL', billsFrom: '', billsTo: '', billsBranch: 'ALL', billsWorker: 'ALL', billsSearch: '',
+        invSearch: '', wkFilterBranch: 'ALL', wkFilterSearch: '',
+        staffWkBranch: 'ALL', staffWkSearch: '', adjMode: 'inc', baddMode: 'grid', bulkUpdateDraft: [],
+        wsWorkerId: null, wsRange: 'ALL', wsFrom: '', wsTo: ''
+      };
+
+      const isEditing = () => ['modal-bill-details', 'modal-worker-sales', 'modal-adjust-stock', 'modal-edit-branch', 'modal-edit-item', 'modal-bulk-add', 'modal-bulk-update'].some((id) => !byId(id).classList.contains('hidden')) || (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName));
+      const getItemsForBranch = (brId) => state.items.filter((it) => it.branch_id === brId);
+
+      function getBranchItemMetrics(brId, itId) {
+        const s = state.stock.find((x) => x.branch_id === brId && x.item_id === itId), ship = s ? Number(s.shipped_qty) : 0;
+        const sold = state.saleItems.filter((si) => si.branch_id === brId && si.item_id === itId).reduce((a, x) => a + Number(x.qty), 0);
+        return { ship, sold, avail: Math.max(0, ship - sold) };
+      }
+
+      function getBillTotalQty(saleId) {
+        return state.saleItems.filter((si) => si.sale_id === saleId).reduce((a, x) => a + Number(x.qty || 0), 0);
+      }
+
+      async function loadOwnerData(isAuto = false) {
+        if (!state.ownerId) { byId('app-root').classList.add('hidden'); byId('auth-screen').classList.remove('hidden'); return; }
+        if (isAuto && isEditing()) return;
+        const oid = encodeURIComponent(state.ownerId);
+        try {
+          const [owners, branches, workers, loginLogs, items, stock, sales, saleItems] = await Promise.all([
+            sb(`owners?id=eq.${oid}&select=*`), sb(`branches?owner_id=eq.${oid}&select=*&order=id.asc`),
+            sb(`workers?owner_id=eq.${oid}&select=*&order=id.asc`), sb(`worker_login_logs?owner_id=eq.${oid}&select=*&order=login_at.desc&limit=200`),
+            sb(`items?owner_id=eq.${oid}&select=*&order=id.asc`), sb(`branch_stock?owner_id=eq.${oid}&select=*`),
+            sb(`sales?owner_id=eq.${oid}&select=*&order=created_at.desc`), sb(`sale_items?owner_id=eq.${oid}&select=*`)
+          ]);
+          state.owner = owners[0] || null;
+          if (!state.owner) { sessionStorage.removeItem(SESSION_KEY); state.ownerId = null; byId('app-root').classList.add('hidden'); byId('auth-screen').classList.remove('hidden'); return; }
+          state.branches = branches || []; state.workers = workers || []; state.loginLogs = loginLogs || [];
+          state.items = items || []; state.stock = stock || []; state.sales = sales || []; state.saleItems = saleItems || [];
+          renderAll();
+        } catch { if (!isAuto) toast('Could not load data.', true); }
+      }
+
+      async function upsertBranchStock(brId, itId, qty) {
+        const ex = state.stock.find((x) => x.branch_id === brId && x.item_id === itId);
+        if (ex) await sb(`branch_stock?id=eq.${encodeURIComponent(ex.id)}`, 'PATCH', { shipped_qty: qty });
+        else await sb('branch_stock', 'POST', { id: `${brId}_${itId}`, owner_id: state.ownerId, branch_id: brId, item_id: itId, shipped_qty: qty });
+      }
+
+      function renderAll() {
+        byId('auth-screen').classList.add('hidden'); byId('app-root').classList.remove('hidden');
+        const shopName = state.owner.shop_name || 'VARA ELECTRONICS';
+        document.title = `${shopName} — Owner Portal`;
+        byId('hdr-shop').textContent = shopName;
+        byId('hdr-monogram').textContent = getShopShortcut(shopName).slice(0, 2);
+        byId('hdr-owner-user').textContent = state.owner.username;
+        renderPerShopTables(); renderCustomerBills(); renderWorkerLogins(); renderInventory(); renderStaff(); renderSettings();
+      }
+
+      function renderPerShopTables() {
+        const fSales = state.sales.filter((s) => { const y = toYMD(s.created_at); return (!state.dateFrom || y >= state.dateFrom) && (!state.dateTo || y <= state.dateTo); });
+        const ids = new Set(fSales.map((s) => s.id)), fItems = state.saleItems.filter((si) => ids.has(si.sale_id));
+        byId('kpi-rev').textContent = fmtINR(fSales.reduce((a, s) => a + Number(s.grand_total || 0), 0));
+        byId('kpi-bills').textContent = fSales.length;
+        byId('kpi-sold').textContent = fItems.reduce((a, si) => a + Number(si.qty || 0), 0);
+        byId('kpi-shops').textContent = state.branches.filter((b) => b.active !== false).length;
+
+        byId('per-shop-tables-container').innerHTML = state.branches.length ? state.branches.map((br) => {
+          const brSales = fSales.filter((s) => s.branch_id === br.id), brRev = brSales.reduce((a, s) => a + Number(s.grand_total || 0), 0);
+          const brSold = fItems.filter((si) => si.branch_id === br.id);
+          const rows = getItemsForBranch(br.id).map((it) => {
+            const { ship, avail } = getBranchItemMetrics(br.id, it.id);
+            const rSold = brSold.filter((si) => si.item_id === it.id).reduce((a, x) => a + Number(x.qty), 0);
+            const rRev = brSold.filter((si) => si.item_id === it.id).reduce((a, x) => a + Number(x.line_total), 0);
+            return `<tr><td><div class="item-cell">${renderThumb(it.image_url, it.name)}<strong>${esc(it.name)}</strong></div></td><td class="tr-r mono">${fmtINR(it.price)}</td><td class="tr-c mono">${ship}</td><td class="tr-c mono" style="color:var(--amber);font-weight:600;">${rSold}</td><td class="tr-c mono"><span class="badge ${avail <= 5 ? 'b-red' : 'b-green'}">${avail}</span></td><td class="tr-r mono" style="font-weight:700;color:var(--green);">${fmtINR(rRev)}</td></tr>`;
+          }).join('');
+          return `<div class="card"><div class="card-hdr"><div><h3>${esc(br.name)} ${br.active === false ? '<span class="badge b-red" style="margin-left:6px;">Inactive</span>' : ''}</h3><div style="font-size:12px;color:var(--ink-2);">${esc(br.address)} ${br.phone ? '• ' + esc(br.phone) : ''}</div></div><div style="display:flex;align-items:center;gap:10px;"><span class="badge b-gray">${brSales.length} Bills</span><strong class="mono" style="font-size:15px;">${fmtINR(brRev)}</strong></div></div><div class="tbl-wrap"><table><thead><tr><th>Item</th><th class="tr-r">Rate</th><th class="tr-c">Shipped</th><th class="tr-c">Sold</th><th class="tr-c">Avail</th><th class="tr-r">Revenue (₹)</th></tr></thead><tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:var(--ink-2);padding:18px;">No items in this branch yet.</td></tr>'}</tbody></table></div></div>`;
+        }).join('') : '<div class="card"><div class="card-body" style="text-align:center;color:var(--ink-2);">No branches yet.</div></div>';
+      }
+
+      /* TAB 2: CUSTOMER BILLS (WORKER -> CUSTOMER WITH CLICKABLE ITEM COUNT) */
+      function renderCustomerBills() {
+        const brSel = byId('bills-branch');
+        brSel.innerHTML = '<option value="ALL">All Branches</option>' + state.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+        if (state.billsBranch !== 'ALL' && !state.branches.some((b) => b.id === state.billsBranch)) state.billsBranch = 'ALL';
+        brSel.value = state.billsBranch;
+
+        const wkSel = byId('bills-worker');
+        const wkPool = state.workers.filter((w) => state.billsBranch === 'ALL' || w.branch_id === state.billsBranch);
+        wkSel.innerHTML = '<option value="ALL">All Workers</option>' + wkPool.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
+        if (state.billsWorker !== 'ALL' && !wkPool.some((w) => w.id === state.billsWorker)) state.billsWorker = 'ALL';
+        wkSel.value = state.billsWorker;
+
+        const q = state.billsSearch.trim().toLowerCase();
+        const matched = state.sales.filter((s) => {
+          if (state.billsBranch !== 'ALL' && s.branch_id !== state.billsBranch) return false;
+          if (state.billsWorker !== 'ALL' && s.worker_id !== state.billsWorker) return false;
+          const ymd = toYMD(s.created_at);
+          if (state.billsFrom && ymd < state.billsFrom) return false;
+          if (state.billsTo && ymd > state.billsTo) return false;
+          if (q) {
+            const hit = (s.invoice_no || '').toLowerCase().includes(q) ||
+              (s.customer_name || '').toLowerCase().includes(q) ||
+              (s.customer_phone || '').toLowerCase().includes(q) ||
+              (s.worker_name || '').toLowerCase().includes(q);
+            if (!hit) return false;
+          }
+          return true;
+        });
+
+        let totalRev = 0, totalItems = 0, upi = 0, cash = 0, card = 0;
+        matched.forEach((s) => {
+          const amt = Number(s.grand_total || 0); totalRev += amt;
+          totalItems += getBillTotalQty(s.id);
+          const m = (s.payment_mode || 'UPI').toUpperCase();
+          if (m === 'CASH') cash += amt; else if (m === 'CARD') card += amt; else upi += amt;
+        });
+
+        byId('bkpi-bills').textContent = matched.length;
+        byId('bkpi-items').textContent = totalItems;
+        byId('bkpi-rev').textContent = fmtINR(totalRev);
+        byId('bkpi-split').innerHTML = `UPI: <strong>${fmtINR(upi)}</strong><br/>Cash: <strong>${fmtINR(cash)}</strong> • Card: <strong>${fmtINR(card)}</strong>`;
+        byId('bills-count-badge').textContent = `${matched.length} bill${matched.length === 1 ? '' : 's'}`;
+
+        byId('customer-bills-tbody').innerHTML = matched.length ? matched.map((s) => {
+          const dt = new Date(s.created_at);
+          const dStr = dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+          const tStr = dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+          const qty = getBillTotalQty(s.id);
+          const mode = (s.payment_mode || 'UPI').trim();
+          const mCls = mode.toUpperCase() === 'CASH' ? 'b-green' : (mode.toUpperCase() === 'CARD' ? 'b-gray' : 'b-blue');
+          return `<tr>
+            <td class="mono" style="white-space:nowrap;"><div><strong>${dStr}</strong></div><div style="font-size:11px;color:var(--ink-2);">${tStr}</div></td>
+            <td class="mono"><strong>${esc(s.invoice_no)}</strong></td>
+            <td><button type="button" class="link-btn" data-act="view-worker-sales" data-id="${esc(s.worker_id)}">${esc(s.worker_name)}</button></td>
+            <td><span class="badge b-gray">${esc(s.branch_name)}</span></td>
+            <td><div><strong>${esc(s.customer_name || 'Walk-in')}</strong></div><div class="mono" style="font-size:11.5px;color:var(--ink-2);">${esc(s.customer_phone || '-')}</div></td>
+            <td class="tr-c"><button type="button" class="count-btn mono" title="Click to view items sold in this bill" data-act="view-bill-items" data-id="${esc(s.id)}">${qty}</button></td>
+            <td><span class="badge ${mCls}">${esc(mode)}</span></td>
+            <td class="tr-r mono" style="font-weight:700;color:var(--green);">${fmtINR(s.grand_total)}</td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="8" style="text-align:center;padding:22px;color:var(--ink-2);">No customer bills match this filter.</td></tr>';
+      }
+
+      /* OPEN BILL ITEMS DETAIL POPUP WHEN CLICKING THE NUMBER (e.g. 5) */
+      function openBillDetailsModal(saleId) {
+        const s = state.sales.find((x) => x.id === saleId);
+        if (!s) return;
+        const billItems = state.saleItems.filter((si) => si.sale_id === saleId);
+        const totalQty = billItems.reduce((a, x) => a + Number(x.qty || 0), 0);
+        const dt = new Date(s.created_at);
+        const mode = (s.payment_mode || 'UPI').trim();
+        const mCls = mode.toUpperCase() === 'CASH' ? 'b-green' : (mode.toUpperCase() === 'CARD' ? 'b-gray' : 'b-blue');
+
+        byId('bd-title').textContent = `Bill ${s.invoice_no} — Sold Items`;
+        byId('bd-subtitle').textContent = `${totalQty} item${totalQty === 1 ? '' : 's'} sold by ${s.worker_name} to ${s.customer_name || 'Walk-in'}`;
+        byId('bd-worker').textContent = s.worker_name || '-';
+        byId('bd-branch').textContent = s.branch_name || '-';
+        byId('bd-customer').textContent = s.customer_name || 'Walk-in';
+        byId('bd-phone').textContent = s.customer_phone || 'No mobile recorded';
+        byId('bd-date').textContent = dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        byId('bd-time').textContent = dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+        byId('bd-mode').innerHTML = `<span class="badge ${mCls}">${esc(mode)}</span>`;
+        byId('bd-count').textContent = `${totalQty} total unit${totalQty === 1 ? '' : 's'} (${billItems.length} line${billItems.length === 1 ? '' : 's'})`;
+
+        byId('bd-items-tbody').innerHTML = billItems.length ? billItems.map((si) => {
+          const live = state.items.find((it) => it.id === si.item_id);
+          const meta = [live?.category, live?.sku].filter(Boolean).join(' • ');
+          return `<tr>
+            <td>
+              <div class="item-cell">
+                ${renderThumb(live?.image_url || '', si.item_name)}
+                <div>
+                  <strong>${esc(si.item_name)}</strong>
+                  ${meta ? `<div style="font-size:11px;color:var(--ink-2);">${esc(meta)}</div>` : ''}
+                </div>
+              </div>
+            </td>
+            <td class="tr-c mono" style="font-weight:700;color:var(--amber);">${Number(si.qty)}</td>
+            <td class="tr-r mono">${fmtINR(si.unit_price)}</td>
+            <td class="tr-r mono" style="font-weight:700;color:var(--green);">${fmtINR(si.line_total)}</td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="4" style="text-align:center;padding:18px;color:var(--ink-2);">No item rows recorded for this bill.</td></tr>';
+
+        const gstRate = Number(s.gst_rate || 0);
+        const gstTotal = Number(s.cgst || 0) + Number(s.sgst || 0);
+        byId('bd-sub').textContent = fmtINR(s.subtotal);
+        byId('bd-gst-row').classList.toggle('hidden', gstRate <= 0 && gstTotal <= 0);
+        byId('bd-gst-lbl').textContent = `GST (${gstRate}%)`;
+        byId('bd-gst').textContent = fmtINR(gstTotal);
+        byId('bd-grand').textContent = fmtINR(s.grand_total);
+        openModal('modal-bill-details');
+      }
+
+      function renderWorkerLogins() {
+        const brSel = byId('wk-filter-branch');
+        brSel.innerHTML = '<option value="ALL">All Branches</option>' + state.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+        if (state.wkFilterBranch !== 'ALL' && !state.branches.some((b) => b.id === state.wkFilterBranch)) state.wkFilterBranch = 'ALL';
+        brSel.value = state.wkFilterBranch;
+
+        const q = state.wkFilterSearch.trim().toLowerCase(), bName = (id) => (state.branches.find((b) => b.id === id) || {}).name || id;
+        const matched = state.workers.filter((w) => (state.wkFilterBranch === 'ALL' || w.branch_id === state.wkFilterBranch) && (!q || (w.name || '').toLowerCase().includes(q) || (w.username || '').toLowerCase().includes(q)));
+        byId('wk-filter-count').textContent = `${matched.length} worker${matched.length === 1 ? '' : 's'}`;
+        byId('filtered-workers-tbody').innerHTML = matched.length ? matched.map((w) => {
+          const wSales = state.sales.filter((s) => s.worker_id === w.id), wIds = new Set(wSales.map((s) => s.id));
+          const wUnits = state.saleItems.filter((si) => wIds.has(si.sale_id)).reduce((a, x) => a + Number(x.qty || 0), 0);
+          const wRev = wSales.reduce((a, s) => a + Number(s.grand_total || 0), 0);
+          const lastIn = w.last_login_at ? new Date(w.last_login_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }) : 'Never';
+          return `<tr>
+            <td><button type="button" class="link-btn" data-act="view-worker-sales" data-id="${esc(w.id)}">${esc(w.name)}</button></td>
+            <td class="mono" style="color:var(--ink-2);">${esc(w.username)}</td>
+            <td><span class="badge b-blue">${esc(bName(w.branch_id))}</span></td>
+            <td class="tr-c mono">${wSales.length}</td>
+            <td class="tr-c"><button type="button" class="count-btn mono" title="Click to view bills and items sold by this worker" data-act="view-worker-sales" data-id="${esc(w.id)}">${wUnits}</button></td>
+            <td class="tr-r mono" style="font-weight:600;color:var(--green);">${fmtINR(wRev)}</td>
+            <td class="mono" style="font-size:12px;">${lastIn}</td>
+            <td><span class="badge ${w.active !== false ? 'b-green' : 'b-red'}">${w.active !== false ? 'Active' : 'Disabled'}</span></td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="8" style="text-align:center;padding:18px;color:var(--ink-2);">No workers found.</td></tr>';
+
+        const ids = new Set(matched.map((w) => w.id));
+        const logs = state.loginLogs.filter((l) => (state.wkFilterBranch === 'ALL' || l.branch_id === state.wkFilterBranch) && (!q || (l.worker_name || '').toLowerCase().includes(q) || ids.has(l.worker_id)));
+        const dMap = {};
+        logs.forEach((l) => {
+          const ymd = toYMD(l.login_at), k = `${ymd}_${l.worker_id}`;
+          if (!dMap[k]) dMap[k] = { ymd, workerId: l.worker_id, worker: l.worker_name, branch: l.branch_name, sessions: 0, totalMs: 0, active: false };
+          dMap[k].sessions++; const stMs = new Date(l.login_at).getTime();
+          if (l.logout_at) dMap[k].totalMs += Math.max(0, new Date(l.logout_at).getTime() - stMs);
+          else { dMap[k].active = true; dMap[k].totalMs += Math.max(0, Date.now() - stMs); }
+        });
+        const dRows = Object.values(dMap).sort((a, b) => b.ymd.localeCompare(a.ymd));
+        byId('daily-shift-tbody').innerHTML = dRows.length ? dRows.map((r) => `<tr><td class="mono">${new Date(r.ymd + 'T00:00:00').toLocaleDateString('en-IN')}</td><td><button type="button" class="link-btn" data-act="view-worker-sales" data-id="${esc(r.workerId)}">${esc(r.worker)}</button></td><td>${esc(r.branch)}</td><td class="tr-c mono">${r.sessions}</td><td class="tr-r mono" style="font-weight:600;">${fmtDuration(r.totalMs)} ${r.active ? '<span class="badge b-green">On Shift</span>' : ''}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--ink-2);">No shifts found.</td></tr>';
+        byId('worker-logs-tbody').innerHTML = logs.length ? logs.map((l) => {
+          const inD = new Date(l.login_at), outD = l.logout_at ? new Date(l.logout_at) : null;
+          return `<tr><td><button type="button" class="link-btn" data-act="view-worker-sales" data-id="${esc(l.worker_id)}">${esc(l.worker_name)}</button></td><td>${esc(l.branch_name)}</td><td class="mono">${inD.toLocaleDateString('en-IN')}</td><td class="mono" style="color:var(--green);font-weight:600;">${inD.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}</td><td class="mono">${outD ? outD.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }) : '<span class="badge b-green">Active</span>'}</td><td class="tr-r mono">${fmtDuration((outD ? outD.getTime() : Date.now()) - inD.getTime())}</td></tr>`;
+        }).join('') : '<tr><td colspan="6" style="text-align:center;padding:18px;color:var(--ink-2);">No login history.</td></tr>';
+      }
+
+      /* WORKER BILLS MODAL (SHOWS EACH BILL'S CLICKABLE ITEM COUNT e.g. 5) */
+      function setWorkerSalesRange(range) {
+        state.wsRange = range;
+        const now = new Date(), today = toYMD(now); let f = '', t = '';
+        if (range === 'TODAY') { f = today; t = today; }
+        else if (range === 'YESTERDAY') { const y = new Date(now); y.setDate(y.getDate() - 1); f = toYMD(y); t = f; }
+        else if (range === '7D') { const d = new Date(now); d.setDate(d.getDate() - 6); f = toYMD(d); t = today; }
+        else if (range === '30D') { const d = new Date(now); d.setDate(d.getDate() - 29); f = toYMD(d); t = today; }
+        state.wsFrom = f; state.wsTo = t; byId('ws-from').value = f; byId('ws-to').value = t;
+        document.querySelectorAll('#ws-presets .pill').forEach((p) => p.classList.toggle('active', p.dataset.wsrange === range));
+        renderWorkerSalesModal();
+      }
+
+      function renderWorkerSalesModal() {
+        const w = state.workers.find((x) => x.id === state.wsWorkerId), br = w ? state.branches.find((b) => b.id === w.branch_id) : null;
+        const wkName = w ? w.name : (state.sales.find((s) => s.worker_id === state.wsWorkerId)?.worker_name || 'Worker');
+        byId('ws-title').textContent = `${wkName} — Customer Bills`;
+        byId('ws-subtitle').textContent = `${br ? br.name : 'Branch'}${w ? ' • @' + w.username : ''} • Click any item count to view items sold`;
+
+        const wSales = state.sales
+          .filter((s) => s.worker_id === state.wsWorkerId && (!state.wsFrom || toYMD(s.created_at) >= state.wsFrom) && (!state.wsTo || toYMD(s.created_at) <= state.wsTo))
+          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+        let totalRev = 0, totalUnits = 0, upi = 0, cash = 0, card = 0;
+        wSales.forEach((s) => {
+          const amt = Number(s.grand_total || 0); totalRev += amt;
+          totalUnits += getBillTotalQty(s.id);
+          const m = (s.payment_mode || 'UPI').toUpperCase();
+          if (m === 'CASH') cash += amt; else if (m === 'CARD') card += amt; else upi += amt;
+        });
+
+        byId('ws-bills').textContent = wSales.length;
+        byId('ws-units').textContent = totalUnits;
+        byId('ws-rev').textContent = fmtINR(totalRev);
+        byId('ws-pay-split').innerHTML = `UPI: <strong>${fmtINR(upi)}</strong><br/>Cash: <strong>${fmtINR(cash)}</strong> • Card: <strong>${fmtINR(card)}</strong>`;
+        byId('ws-entries-count').textContent = `${wSales.length} bill${wSales.length === 1 ? '' : 's'}`;
+
+        byId('ws-entries-tbody').innerHTML = wSales.length ? wSales.map((s) => {
+          const dt = new Date(s.created_at), dStr = dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), tStr = dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+          const qty = getBillTotalQty(s.id);
+          const mode = (s.payment_mode || 'UPI').trim();
+          const mCls = mode.toUpperCase() === 'CASH' ? 'b-green' : (mode.toUpperCase() === 'CARD' ? 'b-gray' : 'b-blue');
+          return `<tr>
+            <td class="mono" style="white-space:nowrap;"><div><strong>${dStr}</strong></div><div style="font-size:11px;color:var(--ink-2);">${tStr}</div></td>
+            <td class="mono"><strong>${esc(s.invoice_no)}</strong></td>
+            <td><div><strong>${esc(s.customer_name || 'Walk-in')}</strong></div><div class="mono" style="font-size:11.5px;color:var(--ink-2);">${esc(s.customer_phone || '-')}</div></td>
+            <td class="tr-c"><button type="button" class="count-btn mono" title="Click to view all items sold in this bill" data-act="view-bill-items" data-id="${esc(s.id)}">${qty}</button></td>
+            <td><span class="badge ${mCls}">${esc(mode)}</span></td>
+            <td class="tr-r mono" style="font-weight:700;color:var(--green);">${fmtINR(s.grand_total)}</td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--ink-2);">No bills recorded in this period.</td></tr>';
+      }
+
+      function renderInventory() {
+        const sel = byId('inv-branch-sel'), cur = sel.value || state.branches[0]?.id || '';
+        sel.innerHTML = state.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+        if (cur && state.branches.some((b) => b.id === cur)) sel.value = cur;
+        const brId = sel.value, brName = (state.branches.find((b) => b.id === brId) || {}).name || 'Branch';
+        byId('inv-add-branch-label').textContent = brName; byId('inv-list-branch-label').textContent = brName;
+
+        const q = state.invSearch.trim().toLowerCase();
+        const filtered = getItemsForBranch(brId).filter((it) => !q || (it.name || '').toLowerCase().includes(q) || (it.sku || '').toLowerCase().includes(q) || (it.category || '').toLowerCase().includes(q));
+        byId('inv-branch-count').textContent = `${filtered.length} item${filtered.length === 1 ? '' : 's'}`;
+        byId('inv-tbody').innerHTML = filtered.length ? filtered.map((it) => {
+          const { ship, sold, avail } = getBranchItemMetrics(brId, it.id);
+          return `<tr>
+            <td><div class="item-cell">${renderThumb(it.image_url, it.name)}<div><strong>${esc(it.name)}</strong><div style="font-size:11.5px;color:var(--ink-2);">${esc(it.category || 'General')} ${it.sku ? '• <span class="mono">' + esc(it.sku) + '</span>' : ''}</div></div></div></td>
+            <td><div style="display:flex;gap:6px;align-items:center;"><input type="number" min="0" step="0.01" value="${it.price}" data-pinp="${esc(it.id)}" class="input mono" style="width:86px;padding:5px 8px;" /><button type="button" class="btn btn-outline btn-xs" data-act="save-price" data-id="${esc(it.id)}">Save</button></div></td>
+            <td class="tr-c mono">${ship}</td><td class="tr-c mono" style="color:var(--amber);">${sold}</td><td class="tr-c mono"><span class="badge ${avail <= 5 ? 'b-red' : 'b-green'}">${avail}</span></td>
+            <td><div style="display:flex;gap:6px;align-items:center;"><div class="stepper"><button type="button" class="step-btn dec" data-act="step-stock" data-delta="-1" data-id="${esc(it.id)}" ${avail <= 0 ? 'disabled' : ''}>&minus;</button><button type="button" class="step-btn inc" data-act="step-stock" data-delta="1" data-id="${esc(it.id)}">+</button></div><button type="button" class="btn btn-outline btn-xs" data-act="open-adj" data-id="${esc(it.id)}">&plusmn; Stock</button></div></td>
+            <td class="tr-r"><div style="display:inline-flex;gap:5px;"><button type="button" class="btn btn-outline btn-xs" data-act="edit-item" data-id="${esc(it.id)}">Edit</button><button type="button" class="btn btn-red btn-xs" data-act="del-item" data-id="${esc(it.id)}">Del</button></div></td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="7" style="text-align:center;padding:22px;color:var(--ink-2);">No items in <strong>${esc(brName)}</strong> yet.</td></tr>`;
+      }
+
+      function renderStaff() {
+        byId('branch-list').innerHTML = state.branches.map((b) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><strong>${esc(b.name)}</strong> <span class="badge ${b.active !== false ? 'b-green' : 'b-red'}" style="margin-left:6px;">${b.active !== false ? 'Active' : 'Inactive'}</span> ${b.sms_gateway_url ? '<span class="badge b-blue" style="margin-left:4px;">Direct SMS</span>' : ''}<div style="font-size:11.5px;color:var(--ink-2);">${esc(b.address)} ${b.phone ? '• ' + esc(b.phone) : ''}</div></div><div style="display:flex;gap:6px;"><button type="button" class="btn btn-outline btn-xs" data-act="edit-br" data-id="${esc(b.id)}">Edit</button><button type="button" class="btn btn-red btn-xs" data-act="del-br" data-id="${esc(b.id)}">Delete</button></div></div>`).join('');
+        byId('wk-branch').innerHTML = state.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+        const sSel = byId('staff-wk-branch');
+        sSel.innerHTML = '<option value="ALL">All Branches</option>' + state.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+        if (state.staffWkBranch !== 'ALL' && !state.branches.some((b) => b.id === state.staffWkBranch)) state.staffWkBranch = 'ALL';
+        sSel.value = state.staffWkBranch;
+        const sq = state.staffWkSearch.trim().toLowerCase();
+        const fw = state.workers.filter((w) => (state.staffWkBranch === 'ALL' || w.branch_id === state.staffWkBranch) && (!sq || (w.name || '').toLowerCase().includes(sq) || (w.username || '').toLowerCase().includes(sq)));
+        byId('worker-manage-list').innerHTML = fw.length ? fw.map((w) => {
+          const br = state.branches.find((b) => b.id === w.branch_id);
+          return `<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;"><div><button type="button" class="link-btn" data-act="view-worker-sales" data-id="${esc(w.id)}">${esc(w.name)}</button> <span class="badge b-blue" style="margin-left:4px;">${esc(br ? br.name : w.branch_id)}</span><div class="mono" style="font-size:11.5px;color:var(--ink-2);">${esc(w.username)} / ${esc(w.password)}</div></div><button type="button" class="btn btn-red btn-xs" data-act="del-wk" data-id="${esc(w.id)}">Del</button></div>`;
+        }).join('') : '<div style="padding:16px 0;text-align:center;color:var(--ink-2);font-size:12.5px;">No workers found.</div>';
+      }
+
+      function updatePrefixPreview() { byId('set-prefix-preview').innerHTML = `Bill shortcut preview: <strong class="mono">${esc(getShopShortcut(byId('set-name').value))}-${String(state.owner?.next_invoice_no || 1001).padStart(4, '0')}</strong>`; }
+      function renderSettings() { byId('set-name').value = state.owner.shop_name || ''; byId('set-addr').value = state.owner.address || ''; byId('set-phone').value = state.owner.phone || ''; byId('set-gstin').value = state.owner.gstin || ''; byId('set-gst').value = String(state.owner.gst_rate ?? 18); byId('own-new-user').value = state.owner.username || ''; updatePrefixPreview(); }
+
+      function populateAdjItems(brId, pre) { const l = getItemsForBranch(brId); byId('adj-item-sel').innerHTML = l.map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join(''); if (pre && l.some((i) => i.id === pre)) byId('adj-item-sel').value = pre; }
+      function setAdjMode(m) {
+        state.adjMode = m;
+        byId('adj-mode-inc').className = 'seg-btn ' + (m === 'inc' ? 'active-green' : '');
+        byId('adj-mode-dec').className = 'seg-btn ' + (m === 'dec' ? 'active-red' : '');
+        byId('adj-mode-exact').className = 'seg-btn ' + (m === 'exact' ? 'active' : '');
+        byId('adj-delta-wrap').classList.toggle('hidden', m === 'exact'); byId('adj-exact-wrap').classList.toggle('hidden', m !== 'exact');
+        byId('adj-verb-label').textContent = m === 'inc' ? 'Add' : 'Remove';
+        if (m === 'exact') { const { ship, avail } = getBranchItemMetrics(byId('adj-branch-sel').value, byId('adj-item-sel').value); byId('adj-exact-ship').value = ship; byId('adj-exact-avail').value = avail; }
+        updateAdjPreview();
+      }
+      function computeAdj() {
+        const brId = byId('adj-branch-sel').value, itId = byId('adj-item-sel').value;
+        if (!itId) return { brId, itId, cur: { ship: 0, sold: 0, avail: 0 }, target: 0, delta: 0, invalid: true, warnText: 'No items.', maxVal: 0 };
+        const cur = getBranchItemMetrics(brId, itId); let target = cur.ship, invalid = false, warnText = '', maxVal = 0;
+        if (state.adjMode === 'exact') { const v = parseInt(byId('adj-exact-ship').value, 10); if (isNaN(v) || v < cur.sold) { invalid = true; warnText = `Min shipped: ${cur.sold}.`; maxVal = cur.sold; } else target = Math.min(999999, v); }
+        else { const q = parseInt(byId('adj-qty-inp').value, 10); if (isNaN(q) || q <= 0) { invalid = true; warnText = 'Enter qty > 0.'; maxVal = 1; } else if (state.adjMode === 'inc') target = Math.min(999999, cur.ship + q); else if (q > cur.avail) { invalid = true; warnText = `Max removable: ${cur.avail}.`; maxVal = cur.avail; } else target = cur.ship - q; }
+        return { brId, itId, cur, target, delta: target - cur.ship, invalid, warnText, maxVal };
+      }
+      function updateAdjPreview() {
+        const r = computeAdj();
+        byId('adj-prev-sold').textContent = r.cur.sold; byId('adj-prev-ship').textContent = `${r.cur.ship} → ${r.invalid ? r.cur.ship : r.target}`;
+        byId('adj-prev-avail').textContent = `${r.cur.avail} → ${r.invalid ? r.cur.avail : Math.max(0, r.target - r.cur.sold)}`;
+        const b = byId('adj-delta-badge');
+        b.textContent = r.invalid ? 'Invalid' : (r.delta > 0 ? `+${r.delta} units` : (r.delta < 0 ? `${r.delta} units` : 'No change'));
+        b.className = 'badge mono ' + (r.invalid || r.delta < 0 ? 'b-red' : (r.delta > 0 ? 'b-green' : 'b-gray'));
+        byId('adj-warn').classList.toggle('hidden', !r.invalid); byId('adj-warn-msg').textContent = r.warnText;
+        byId('btn-adj-max').dataset.maxVal = r.maxVal; byId('btn-apply-adj').disabled = r.invalid || r.delta === 0;
+      }
+
+      function appendBulkRows(n) {
+        const tb = byId('badd-tbody');
+        for (let i = 0; i < n; i++) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td><input type="text" class="input badd-name" style="padding:5px 8px;" placeholder="Item Name" /></td><td><input type="text" class="input mono badd-sku" style="padding:5px 8px;" placeholder="SKU" /></td><td><input type="text" class="input badd-cat" style="padding:5px 8px;" value="Lighting" /></td><td><input type="number" min="0" step="0.01" class="input mono badd-price" style="padding:5px 8px;" placeholder="150" /></td><td><input type="number" min="0" step="1" class="input mono badd-stock" style="padding:5px 8px;" placeholder="10" /></td><td><div style="display:flex;align-items:center;gap:6px;"><img class="item-thumb-sm badd-preview hidden" alt="" /><label class="upload-label">Upload<input type="file" accept="image/*" class="badd-file hidden" /></label><input type="text" class="input badd-img" style="padding:5px 7px;font-size:11.5px;" placeholder="or URL..." /></div></td><td><button type="button" class="btn btn-red btn-xs badd-rm">&times;</button></td>`;
+          tb.appendChild(tr);
+        }
+      }
+      function isMod(d) { return d.name.trim() !== d.origName.trim() || d.sku.trim() !== d.origSku.trim() || d.category.trim() !== d.origCat.trim() || Number(d.price) !== Number(d.origPrice) || Number(d.ship) !== Number(d.origShip); }
+      function renderBulkUpdate() {
+        let mc = 0;
+        byId('bupd-tbody').innerHTML = state.bulkUpdateDraft.map((d, i) => {
+          const m = isMod(d); if (m) mc++; const av = Math.max(0, Number(d.ship) - d.sold);
+          return `<tr class="${m ? 'row-modified' : ''}" data-bupd-idx="${i}"><td><input type="checkbox" class="bupd-chk" ${d.selected ? 'checked' : ''} /></td><td><input type="text" class="input bupd-name" style="padding:5px 8px;" value="${esc(d.name)}" /></td><td><input type="text" class="input mono bupd-sku" style="padding:5px 8px;" value="${esc(d.sku)}" /></td><td><input type="text" class="input bupd-cat" style="padding:5px 8px;" value="${esc(d.category)}" /></td><td><input type="number" min="0" step="0.01" class="input mono bupd-price" style="padding:5px 8px;" value="${d.price}" /></td><td><input type="number" min="${d.sold}" step="1" class="input mono bupd-ship" style="padding:5px 8px;" value="${d.ship}" /></td><td class="tr-c mono" style="color:var(--amber);font-weight:600;">${d.sold}</td><td class="tr-c mono"><span class="badge ${av <= 5 ? 'b-red' : 'b-green'} bupd-avail-cell">${av}</span></td></tr>`;
+        }).join('') || '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--ink-2);">No items in this branch.</td></tr>';
+        byId('bupd-mod-badge').textContent = `${mc} modified`; byId('btn-save-bulk-update').disabled = mc === 0;
+      }
+      function initBulkUpdate(brId) {
+        state.bulkUpdateDraft = getItemsForBranch(brId).map((it) => { const { ship, sold } = getBranchItemMetrics(brId, it.id); return { id: it.id, origName: it.name || '', name: it.name || '', origSku: it.sku || '', sku: it.sku || '', origCat: it.category || 'General', category: it.category || 'General', origPrice: Number(it.price) || 0, price: Number(it.price) || 0, origShip: ship, ship, sold, selected: false }; });
+        byId('bupd-select-all').checked = false; renderBulkUpdate();
+      }
+
+      /* EVENTS */
+      byId('tab-auth-login').addEventListener('click', () => { byId('tab-auth-login').classList.add('active'); byId('tab-auth-register').classList.remove('active'); byId('form-login').classList.remove('hidden'); byId('form-register').classList.add('hidden'); byId('auth-err').classList.add('hidden'); });
+      byId('tab-auth-register').addEventListener('click', () => { byId('tab-auth-register').classList.add('active'); byId('tab-auth-login').classList.remove('active'); byId('form-register').classList.remove('hidden'); byId('form-login').classList.add('hidden'); byId('auth-err').classList.add('hidden'); });
+      byId('btn-toggle-pw').addEventListener('click', () => { const i = byId('login-pass'); i.type = i.type === 'text' ? 'password' : 'text'; byId('btn-toggle-pw').textContent = i.type === 'text' ? 'Hide' : 'Show'; });
+
+      byId('form-login').addEventListener('submit', async (e) => {
+        e.preventDefault(); const u = byId('login-user').value.trim(), p = byId('login-pass').value.trim(), err = byId('auth-err'); err.classList.add('hidden');
+        try {
+          const owners = await sb('owners?select=*'), match = owners.find((o) => (o.username || '').trim().toLowerCase() === u.toLowerCase() && (o.password || '').trim() === p);
+          if (!match) { err.textContent = 'Invalid username or password.'; err.classList.remove('hidden'); return; }
+          state.ownerId = match.id; sessionStorage.setItem(SESSION_KEY, match.id); await loadOwnerData();
+        } catch { err.textContent = 'Cannot connect to database.'; err.classList.remove('hidden'); }
+      });
+
+      byId('form-register').addEventListener('submit', async (e) => {
+        e.preventDefault(); const shop = byId('reg-shop').value.trim(), u = byId('reg-user').value.trim(), p = byId('reg-pass').value.trim(), p2 = byId('reg-pass2').value.trim(), err = byId('auth-err'); err.classList.add('hidden');
+        if (u.length < 3 || p.length < 4 || p !== p2) { err.textContent = 'Check username (3+) & matching password (4+).'; err.classList.remove('hidden'); return; }
+        try {
+          const owners = await sb('owners?select=username');
+          if (owners.some((o) => (o.username || '').toLowerCase() === u.toLowerCase())) { err.textContent = 'Username already exists.'; err.classList.remove('hidden'); return; }
+          const newId = 'own_' + Date.now();
+          await sb('owners', 'POST', { id: newId, username: u, password: p, shop_name: shop, gst_rate: 18, next_invoice_no: 1001 });
+          await sb('branches', 'POST', { id: 'BR-' + String(Date.now()).slice(-4), owner_id: newId, name: shop + ' Main', address: 'Main Branch', phone: '', active: true });
+          state.ownerId = newId; sessionStorage.setItem(SESSION_KEY, newId); await loadOwnerData(); toast('Account created.');
+        } catch { err.textContent = 'Registration failed.'; err.classList.remove('hidden'); }
+      });
+
+      byId('btn-logout').addEventListener('click', () => { sessionStorage.removeItem(SESSION_KEY); state.ownerId = null; byId('app-root').classList.add('hidden'); byId('auth-screen').classList.remove('hidden'); });
+      byId('btn-refresh').addEventListener('click', () => { loadOwnerData(false); toast('Refreshed.'); });
+      byId('nav-bar').addEventListener('click', (e) => {
+        const b = e.target.closest('.nav-tab'); if (!b) return;
+        ['shops', 'bills', 'logins', 'inventory', 'staff', 'settings'].forEach((t) => byId('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+        document.querySelectorAll('.nav-tab').forEach((x) => x.classList.toggle('active', x === b));
+      });
+      document.addEventListener('click', (e) => { const c = e.target.closest('[data-close]'); if (c) closeModal(c.dataset.close); });
+
+      // Customer Bills Tab Filters
+      byId('bills-presets').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-brange]'); if (!b) return;
+        const r = b.dataset.brange, now = new Date(), today = toYMD(now); let f = '', t = '';
+        if (r === 'TODAY') { f = today; t = today; }
+        else if (r === 'YESTERDAY') { const y = new Date(now); y.setDate(y.getDate() - 1); f = toYMD(y); t = f; }
+        else if (r === '7D') { const d = new Date(now); d.setDate(d.getDate() - 6); f = toYMD(d); t = today; }
+        else if (r === '30D') { const d = new Date(now); d.setDate(d.getDate() - 29); f = toYMD(d); t = today; }
+        state.billsRange = r; state.billsFrom = f; state.billsTo = t; byId('bills-from').value = f; byId('bills-to').value = t;
+        document.querySelectorAll('#bills-presets .pill').forEach((x) => x.classList.toggle('active', x.dataset.brange === r));
+        renderCustomerBills();
+      });
+      byId('bills-from').addEventListener('change', () => { state.billsFrom = byId('bills-from').value; document.querySelectorAll('#bills-presets .pill').forEach((x) => x.classList.remove('active')); renderCustomerBills(); });
+      byId('bills-to').addEventListener('change', () => { state.billsTo = byId('bills-to').value; document.querySelectorAll('#bills-presets .pill').forEach((x) => x.classList.remove('active')); renderCustomerBills(); });
+      byId('bills-branch').addEventListener('change', (e) => { state.billsBranch = e.target.value; state.billsWorker = 'ALL'; renderCustomerBills(); });
+      byId('bills-worker').addEventListener('change', (e) => { state.billsWorker = e.target.value; renderCustomerBills(); });
+      byId('bills-search').addEventListener('input', (e) => { state.billsSearch = e.target.value; renderCustomerBills(); });
+      byId('btn-bills-clear').addEventListener('click', () => {
+        state.billsRange = 'ALL'; state.billsFrom = ''; state.billsTo = ''; state.billsBranch = 'ALL'; state.billsWorker = 'ALL'; state.billsSearch = '';
+        byId('bills-from').value = ''; byId('bills-to').value = ''; byId('bills-search').value = '';
+        document.querySelectorAll('#bills-presets .pill').forEach((x) => x.classList.toggle('active', x.dataset.brange === 'ALL'));
+        renderCustomerBills();
+      });
+
+      byId('wk-filter-branch').addEventListener('change', (e) => { state.wkFilterBranch = e.target.value; renderWorkerLogins(); });
+      byId('wk-filter-search').addEventListener('input', (e) => { state.wkFilterSearch = e.target.value; renderWorkerLogins(); });
+      byId('btn-wk-filter-clear').addEventListener('click', () => { state.wkFilterBranch = 'ALL'; state.wkFilterSearch = ''; byId('wk-filter-branch').value = 'ALL'; byId('wk-filter-search').value = ''; renderWorkerLogins(); });
+      byId('staff-wk-branch').addEventListener('change', (e) => { state.staffWkBranch = e.target.value; renderStaff(); });
+      byId('staff-wk-search').addEventListener('input', (e) => { state.staffWkSearch = e.target.value; renderStaff(); });
+
+      byId('ws-presets').addEventListener('click', (e) => { const b = e.target.closest('[data-wsrange]'); if (b) setWorkerSalesRange(b.dataset.wsrange); });
+      byId('ws-from').addEventListener('change', () => { state.wsFrom = byId('ws-from').value; state.wsRange = 'CUSTOM'; document.querySelectorAll('#ws-presets .pill').forEach((p) => p.classList.remove('active')); renderWorkerSalesModal(); });
+      byId('ws-to').addEventListener('change', () => { state.wsTo = byId('ws-to').value; state.wsRange = 'CUSTOM'; document.querySelectorAll('#ws-presets .pill').forEach((p) => p.classList.remove('active')); renderWorkerSalesModal(); });
+
+      byId('date-presets').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-range]'); if (!b) return;
+        const r = b.dataset.range, now = new Date(), today = toYMD(now); let f = '', t = '';
+        if (r === 'TODAY') { f = today; t = today; }
+        else if (r === 'YESTERDAY') { const y = new Date(now); y.setDate(y.getDate() - 1); f = toYMD(y); t = f; }
+        else if (r === '7D') { const d = new Date(now); d.setDate(d.getDate() - 6); f = toYMD(d); t = today; }
+        else if (r === '30D') { const d = new Date(now); d.setDate(d.getDate() - 29); f = toYMD(d); t = today; }
+        state.dateFrom = f; state.dateTo = t; byId('date-from').value = f; byId('date-to').value = t;
+        document.querySelectorAll('#date-presets .pill').forEach((x) => x.classList.toggle('active', x.dataset.range === r)); renderPerShopTables();
+      });
+      byId('date-from').addEventListener('change', () => { state.dateFrom = byId('date-from').value; renderPerShopTables(); });
+      byId('date-to').addEventListener('change', () => { state.dateTo = byId('date-to').value; renderPerShopTables(); });
+      byId('inv-branch-sel').addEventListener('change', renderInventory);
+      byId('inv-search').addEventListener('input', (e) => { state.invSearch = e.target.value; renderInventory(); });
+      byId('set-name').addEventListener('input', updatePrefixPreview);
+
+      byId('new-itm-img-file').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const d = await compressImageFile(f); byId('new-itm-img-url').value = d; byId('new-itm-preview').src = d; byId('new-itm-preview').classList.remove('hidden'); toast('Photo loaded.'); } catch { toast('Could not read photo.', true); } });
+      byId('new-itm-img-url').addEventListener('input', (e) => { const v = e.target.value.trim(); if (v) { byId('new-itm-preview').src = v; byId('new-itm-preview').classList.remove('hidden'); } else byId('new-itm-preview').classList.add('hidden'); });
+      byId('eitm-img-file').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const d = await compressImageFile(f); byId('eitm-img-url').value = d; byId('eitm-preview').src = d; byId('eitm-preview').classList.remove('hidden'); byId('eitm-preview-ph').classList.add('hidden'); } catch { toast('Could not read photo.', true); } });
+      byId('eitm-img-url').addEventListener('input', (e) => { const v = e.target.value.trim(); if (v) { byId('eitm-preview').src = v; byId('eitm-preview').classList.remove('hidden'); byId('eitm-preview-ph').classList.add('hidden'); } else { byId('eitm-preview').classList.add('hidden'); byId('eitm-preview-ph').classList.remove('hidden'); } });
+
+      byId('form-add-item').addEventListener('submit', async (e) => {
+        e.preventDefault(); const brId = byId('inv-branch-sel').value; if (!brId) return;
+        const name = byId('new-itm-name').value.trim(), price = Number(byId('new-itm-price').value), initStock = Math.max(0, parseInt(byId('new-itm-stock').value, 10) || 0), image_url = byId('new-itm-img-url').value.trim();
+        if (!name || !Number.isFinite(price) || price < 0) return;
+        const id = 'ITM-' + Date.now() + '-' + Math.floor(Math.random() * 100);
+        try {
+          await sb('items', 'POST', { id, owner_id: state.ownerId, branch_id: brId, name, sku: byId('new-itm-sku').value.trim(), category: byId('new-itm-cat').value.trim() || 'General', price, image_url });
+          if (initStock > 0) await upsertBranchStock(brId, id, initStock);
+          e.target.reset(); byId('new-itm-cat').value = 'Lighting'; byId('new-itm-stock').value = '10'; byId('new-itm-preview').classList.add('hidden');
+          await loadOwnerData(false); toast('Item added.');
+        } catch { toast('Failed to add item.', true); }
+      });
+
+      document.addEventListener('click', async (e) => {
+        const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+        const act = el.dataset.act, id = el.dataset.id;
+        try {
+          if (act === 'view-bill-items') { openBillDetailsModal(id); }
+          else if (act === 'view-worker-sales') { state.wsWorkerId = id; setWorkerSalesRange('ALL'); openModal('modal-worker-sales'); }
+          else if (act === 'save-price') { const p = Number(document.querySelector(`[data-pinp="${CSS.escape(id)}"]`)?.value); if (!Number.isFinite(p) || p < 0) return; await sb(`items?id=eq.${encodeURIComponent(id)}`, 'PATCH', { price: p }); await loadOwnerData(false); toast('Price updated.'); }
+          else if (act === 'step-stock') { const brId = byId('inv-branch-sel').value, d = parseInt(el.dataset.delta, 10), cur = getBranchItemMetrics(brId, id); if (d < 0 && cur.avail <= 0) return; el.disabled = true; await upsertBranchStock(brId, id, Math.max(cur.sold, cur.ship + d)); await loadOwnerData(false); toast(d > 0 ? 'Stock +1' : 'Stock -1'); }
+          else if (act === 'open-adj') { const brId = byId('inv-branch-sel').value || state.branches[0]?.id; byId('adj-branch-sel').innerHTML = state.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(''); byId('adj-branch-sel').value = brId; populateAdjItems(brId, id); byId('adj-qty-inp').value = '10'; setAdjMode('inc'); openModal('modal-adjust-stock'); }
+          else if (act === 'edit-item') {
+            const it = state.items.find((x) => x.id === id); if (!it) return;
+            byId('eitm-id').value = it.id; byId('eitm-name').value = it.name || ''; byId('eitm-sku').value = it.sku || ''; byId('eitm-cat').value = it.category || 'General'; byId('eitm-price').value = it.price; byId('eitm-img-url').value = it.image_url || ''; byId('eitm-img-file').value = '';
+            if (it.image_url) { byId('eitm-preview').src = it.image_url; byId('eitm-preview').classList.remove('hidden'); byId('eitm-preview-ph').classList.add('hidden'); }
+            else { byId('eitm-preview').classList.add('hidden'); byId('eitm-preview-ph').classList.remove('hidden'); }
+            openModal('modal-edit-item');
+          } else if (act === 'del-item') { if (!confirm('Delete this item?')) return; await sb(`items?id=eq.${encodeURIComponent(id)}`, 'DELETE'); await loadOwnerData(false); toast('Item deleted.'); }
+          else if (act === 'edit-br') {
+            const br = state.branches.find((x) => x.id === id); if (!br) return;
+            byId('ebr-id').value = br.id; byId('ebr-name').value = br.name || ''; byId('ebr-addr').value = br.address || ''; byId('ebr-phone').value = br.phone || '';
+            byId('ebr-sms-url').value = br.sms_gateway_url || ''; byId('ebr-sms-key').value = br.sms_api_key || '';
+            byId('ebr-active').value = br.active === false ? 'false' : 'true'; openModal('modal-edit-branch');
+          } else if (act === 'del-br') { if (!confirm('Delete this branch?')) return; await sb(`branches?id=eq.${encodeURIComponent(id)}`, 'DELETE'); await loadOwnerData(false); toast('Branch deleted.'); }
+          else if (act === 'del-wk') { await sb(`workers?id=eq.${encodeURIComponent(id)}`, 'DELETE'); await loadOwnerData(false); toast('Worker removed.'); }
+        } catch { toast('Action failed (record linked to existing bills).', true); }
+      });
+
+      byId('adj-mode-inc').addEventListener('click', () => setAdjMode('inc'));
+      byId('adj-mode-dec').addEventListener('click', () => setAdjMode('dec'));
+      byId('adj-mode-exact').addEventListener('click', () => setAdjMode('exact'));
+      byId('adj-branch-sel').addEventListener('change', (e) => { populateAdjItems(e.target.value); if (state.adjMode === 'exact') { const { ship, avail } = getBranchItemMetrics(e.target.value, byId('adj-item-sel').value); byId('adj-exact-ship').value = ship; byId('adj-exact-avail').value = avail; } updateAdjPreview(); });
+      byId('adj-item-sel').addEventListener('change', () => { if (state.adjMode === 'exact') { const { ship, avail } = getBranchItemMetrics(byId('adj-branch-sel').value, byId('adj-item-sel').value); byId('adj-exact-ship').value = ship; byId('adj-exact-avail').value = avail; } updateAdjPreview(); });
+      byId('adj-qty-inp').addEventListener('input', updateAdjPreview);
+      byId('adj-exact-ship').addEventListener('input', (e) => { const cur = getBranchItemMetrics(byId('adj-branch-sel').value, byId('adj-item-sel').value), v = parseInt(e.target.value, 10); if (!isNaN(v)) byId('adj-exact-avail').value = Math.max(0, v - cur.sold); updateAdjPreview(); });
+      byId('adj-exact-avail').addEventListener('input', (e) => { const cur = getBranchItemMetrics(byId('adj-branch-sel').value, byId('adj-item-sel').value); byId('adj-exact-ship').value = cur.sold + Math.max(0, parseInt(e.target.value, 10) || 0); updateAdjPreview(); });
+      document.querySelectorAll('[data-adj-preset]').forEach((b) => b.addEventListener('click', () => { byId('adj-qty-inp').value = b.dataset.adjPreset; updateAdjPreview(); }));
+      byId('btn-adj-max').addEventListener('click', (e) => { const v = e.currentTarget.dataset.maxVal; if (state.adjMode === 'exact') { byId('adj-exact-ship').value = v; byId('adj-exact-avail').value = 0; } else byId('adj-qty-inp').value = v; updateAdjPreview(); });
+      byId('btn-apply-adj').addEventListener('click', async () => { const r = computeAdj(); if (r.invalid || r.delta === 0) return; byId('btn-apply-adj').disabled = true; try { await upsertBranchStock(r.brId, r.itId, r.target); closeModal('modal-adjust-stock'); await loadOwnerData(false); toast('Stock updated.'); } catch { toast('Failed.', true); byId('btn-apply-adj').disabled = false; } });
+
+      byId('btn-save-edit-branch').addEventListener('click', async () => {
+        const id = byId('ebr-id').value, name = byId('ebr-name').value.trim(); if (!name) return;
+        try {
+          await sb(`branches?id=eq.${encodeURIComponent(id)}`, 'PATCH', {
+            name, address: byId('ebr-addr').value.trim(), phone: byId('ebr-phone').value.trim(),
+            sms_gateway_url: byId('ebr-sms-url').value.trim(), sms_api_key: byId('ebr-sms-key').value.trim(),
+            active: byId('ebr-active').value === 'true'
+          });
+          closeModal('modal-edit-branch'); await loadOwnerData(false); toast('Branch & SMS settings saved.');
+        } catch { toast('Failed. Run the sms_gateway_url SQL first.', true); }
+      });
+
+      byId('btn-save-edit-item').addEventListener('click', async () => { const id = byId('eitm-id').value, name = byId('eitm-name').value.trim(), price = Number(byId('eitm-price').value); if (!name || !Number.isFinite(price)) return; try { await sb(`items?id=eq.${encodeURIComponent(id)}`, 'PATCH', { name, sku: byId('eitm-sku').value.trim(), category: byId('eitm-cat').value.trim() || 'General', price, image_url: byId('eitm-img-url').value.trim() }); closeModal('modal-edit-item'); await loadOwnerData(false); toast('Item updated.'); } catch { toast('Failed.', true); } });
+
+      byId('btn-open-bulk-add').addEventListener('click', () => {
+        if (!state.branches.length) return;
+        byId('badd-branch-sel').innerHTML = state.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+        byId('badd-branch-sel').value = byId('inv-branch-sel').value || state.branches[0].id;
+        byId('badd-tbody').innerHTML = ''; appendBulkRows(5); byId('badd-paste-text').value = ''; state.baddMode = 'grid';
+        byId('badd-tab-grid').classList.add('active'); byId('badd-tab-paste').classList.remove('active'); byId('badd-panel-grid').classList.remove('hidden'); byId('badd-panel-paste').classList.add('hidden');
+        openModal('modal-bulk-add');
+      });
+      byId('badd-tab-grid').addEventListener('click', () => { state.baddMode = 'grid'; byId('badd-tab-grid').classList.add('active'); byId('badd-tab-paste').classList.remove('active'); byId('badd-panel-grid').classList.remove('hidden'); byId('badd-panel-paste').classList.add('hidden'); });
+      byId('badd-tab-paste').addEventListener('click', () => { state.baddMode = 'paste'; byId('badd-tab-paste').classList.add('active'); byId('badd-tab-grid').classList.remove('active'); byId('badd-panel-paste').classList.remove('hidden'); byId('badd-panel-grid').classList.add('hidden'); });
+      byId('btn-badd-row').addEventListener('click', () => appendBulkRows(1));
+      byId('btn-badd-5rows').addEventListener('click', () => appendBulkRows(5));
+      byId('badd-tbody').addEventListener('click', (e) => { const b = e.target.closest('.badd-rm'); if (b) b.closest('tr').remove(); });
+      byId('badd-tbody').addEventListener('change', async (e) => { if (!e.target.classList.contains('badd-file')) return; const f = e.target.files?.[0]; if (!f) return; const tr = e.target.closest('tr'); try { const d = await compressImageFile(f); tr.querySelector('.badd-img').value = d; const p = tr.querySelector('.badd-preview'); p.src = d; p.classList.remove('hidden'); } catch { toast('Could not read photo.', true); } });
+      byId('badd-tbody').addEventListener('input', (e) => { if (!e.target.classList.contains('badd-img')) return; const tr = e.target.closest('tr'), p = tr.querySelector('.badd-preview'), v = e.target.value.trim(); if (v) { p.src = v; p.classList.remove('hidden'); } else p.classList.add('hidden'); });
+      byId('btn-submit-bulk-add').addEventListener('click', async () => {
+        const targetBranch = byId('badd-branch-sel').value; if (!targetBranch) return;
+        const rows = [];
+        if (state.baddMode === 'grid') {
+          byId('badd-tbody').querySelectorAll('tr').forEach((tr) => { const name = tr.querySelector('.badd-name').value.trim(), price = Number(tr.querySelector('.badd-price').value); if (name && Number.isFinite(price) && price >= 0) rows.push({ name, sku: tr.querySelector('.badd-sku').value.trim(), category: tr.querySelector('.badd-cat').value.trim() || 'General', price, initStock: Math.max(0, parseInt(tr.querySelector('.badd-stock').value, 10) || 0), image_url: tr.querySelector('.badd-img').value.trim() }); });
+        } else {
+          byId('badd-paste-text').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((line) => { const c = line.includes('\t') ? line.split('\t') : line.split(','), name = (c[0] || '').trim(), price = Number((c[3] || '').trim()); if (name && Number.isFinite(price) && price >= 0) rows.push({ name, sku: (c[1] || '').trim(), category: (c[2] || '').trim() || 'General', price, initStock: Math.max(0, parseInt((c[4] || '').trim(), 10) || 0), image_url: (c[5] || '').trim() }); });
+        }
+        if (!rows.length) { toast('Enter at least one valid item.', true); return; }
+        const ts = Date.now(), itemsPayload = rows.map((r, i) => ({ id: `ITM-${ts}-${i}`, owner_id: state.ownerId, branch_id: targetBranch, name: r.name, sku: r.sku, category: r.category, price: r.price, image_url: r.image_url }));
+        const stockPayload = rows.map((r, i) => r.initStock > 0 ? { id: `${targetBranch}_${itemsPayload[i].id}`, owner_id: state.ownerId, branch_id: targetBranch, item_id: itemsPayload[i].id, shipped_qty: r.initStock } : null).filter(Boolean);
+        try { await sb('items', 'POST', itemsPayload); if (stockPayload.length) await sb('branch_stock', 'POST', stockPayload, { Prefer: 'resolution=merge-duplicates' }); closeModal('modal-bulk-add'); await loadOwnerData(false); toast(`Added ${itemsPayload.length} item(s).`); }
+        catch { toast('Bulk add failed.', true); }
+      });
+
+      byId('btn-open-bulk-update').addEventListener('click', () => { if (!state.branches.length) return; byId('bupd-branch-sel').innerHTML = state.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(''); byId('bupd-branch-sel').value = byId('inv-branch-sel').value || state.branches[0].id; initBulkUpdate(byId('bupd-branch-sel').value); openModal('modal-bulk-update'); });
+      byId('bupd-branch-sel').addEventListener('change', (e) => initBulkUpdate(e.target.value));
+      byId('bupd-select-all').addEventListener('change', (e) => { state.bulkUpdateDraft.forEach((d) => { d.selected = e.target.checked; }); renderBulkUpdate(); });
+      byId('bupd-tbody').addEventListener('input', (e) => {
+        const tr = e.target.closest('tr[data-bupd-idx]'); if (!tr) return;
+        const d = state.bulkUpdateDraft[Number(tr.dataset.bupdIdx)];
+        if (e.target.classList.contains('bupd-name')) d.name = e.target.value; else if (e.target.classList.contains('bupd-sku')) d.sku = e.target.value; else if (e.target.classList.contains('bupd-cat')) d.category = e.target.value; else if (e.target.classList.contains('bupd-price')) d.price = Number(e.target.value);
+        else if (e.target.classList.contains('bupd-ship')) { d.ship = Math.max(d.sold, parseInt(e.target.value, 10) || 0); const av = Math.max(0, d.ship - d.sold), b = tr.querySelector('.bupd-avail-cell'); b.textContent = av; b.className = `badge ${av <= 5 ? 'b-red' : 'b-green'} bupd-avail-cell`; }
+        tr.classList.toggle('row-modified', isMod(d)); const mc = state.bulkUpdateDraft.filter(isMod).length; byId('bupd-mod-badge').textContent = `${mc} modified`; byId('btn-save-bulk-update').disabled = mc === 0;
+      });
+      byId('bupd-tbody').addEventListener('change', (e) => { if (!e.target.classList.contains('bupd-chk')) return; state.bulkUpdateDraft[Number(e.target.closest('tr[data-bupd-idx]').dataset.bupdIdx)].selected = e.target.checked; byId('bupd-select-all').checked = state.bulkUpdateDraft.every((d) => d.selected); });
+      function massOp(op) { const v = Number(byId('bupd-mass-val').value), t = state.bulkUpdateDraft.filter((d) => d.selected); if (!Number.isFinite(v) || !v || !t.length) { toast('Select items and enter a value.', true); return; } t.forEach((d) => { if (op === 's+') d.ship = Math.max(d.sold, Number(d.ship) + Math.round(v)); else if (op === 's-') d.ship = Math.max(d.sold, Number(d.ship) - Math.round(v)); else if (op === 'p%') d.price = Math.max(0, +(Number(d.price) * (1 + v / 100)).toFixed(2)); else if (op === 'p+') d.price = Math.max(0, +(Number(d.price) + v).toFixed(2)); }); renderBulkUpdate(); }
+      byId('btn-mass-stock-plus').addEventListener('click', () => massOp('s+')); byId('btn-mass-stock-minus').addEventListener('click', () => massOp('s-'));
+      byId('btn-mass-price-pct').addEventListener('click', () => massOp('p%')); byId('btn-mass-price-flat').addEventListener('click', () => massOp('p+'));
+      byId('btn-save-bulk-update').addEventListener('click', async () => {
+        const brId = byId('bupd-branch-sel').value, mod = state.bulkUpdateDraft.filter(isMod); if (!mod.length) return; byId('btn-save-bulk-update').disabled = true;
+        try {
+          const ops = [];
+          mod.forEach((d) => {
+            if (d.name.trim() !== d.origName.trim() || d.sku.trim() !== d.origSku.trim() || d.category.trim() !== d.origCat.trim() || Number(d.price) !== Number(d.origPrice)) ops.push(sb(`items?id=eq.${encodeURIComponent(d.id)}`, 'PATCH', { name: d.name.trim(), sku: d.sku.trim(), category: d.category.trim() || 'General', price: Number(d.price) }));
+            if (Number(d.ship) !== Number(d.origShip)) ops.push(upsertBranchStock(brId, d.id, Math.max(d.sold, parseInt(d.ship, 10) || 0)));
+          });
+          await Promise.all(ops); closeModal('modal-bulk-update'); await loadOwnerData(false); toast(`Updated ${mod.length} item(s).`);
+        } catch { toast('Bulk update failed.', true); byId('btn-save-bulk-update').disabled = false; }
+      });
+
+      byId('form-add-branch').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await sb('branches', 'POST', {
+            id: 'BR-' + String(Date.now()).slice(-5), owner_id: state.ownerId,
+            name: byId('br-name').value.trim(), address: byId('br-addr').value.trim(), phone: byId('br-phone').value.trim(),
+            sms_gateway_url: byId('br-sms-url').value.trim(), sms_api_key: byId('br-sms-key').value.trim(), active: true
+          });
+          e.target.reset(); await loadOwnerData(false); toast('Branch added.');
+        } catch { toast('Failed. Run the sms_gateway_url SQL first.', true); }
+      });
+      byId('form-add-worker').addEventListener('submit', async (e) => { e.preventDefault(); try { await sb('workers', 'POST', { id: 'W-' + String(Date.now()).slice(-5), owner_id: state.ownerId, name: byId('wk-name').value.trim(), branch_id: byId('wk-branch').value, username: byId('wk-user').value.trim(), password: byId('wk-pass').value, active: true }); e.target.reset(); await loadOwnerData(false); toast('Worker added.'); } catch { toast('Failed.', true); } });
+      byId('form-settings').addEventListener('submit', async (e) => { e.preventDefault(); try { await sb(`owners?id=eq.${encodeURIComponent(state.ownerId)}`, 'PATCH', { shop_name: byId('set-name').value.trim(), address: byId('set-addr').value.trim(), phone: byId('set-phone').value.trim(), gstin: byId('set-gstin').value.trim(), gst_rate: Number(byId('set-gst').value) || 0 }); await loadOwnerData(false); toast('Shop name, prefix & GST synced.'); } catch { toast('Failed.', true); } });
+      byId('form-owner-creds').addEventListener('submit', async (e) => { e.preventDefault(); const u = byId('own-new-user').value.trim(), p = byId('own-new-pass').value.trim(), p2 = byId('own-new-pass2').value.trim(); if (u.length < 3 || p.length < 4 || p !== p2) { toast('Check username and matching password.', true); return; } try { await sb(`owners?id=eq.${encodeURIComponent(state.ownerId)}`, 'PATCH', { username: u, password: p }); byId('own-new-pass').value = ''; byId('own-new-pass2').value = ''; await loadOwnerData(false); toast('Credentials updated.'); } catch { toast('Failed.', true); } });
+
+      loadOwnerData(false);
+      setInterval(() => { if (state.ownerId) loadOwnerData(true); }, 5000);
+    })();
+  </script>
+</body>
+</html>
